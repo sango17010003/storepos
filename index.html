@@ -1437,18 +1437,89 @@
       }
     }, 8000);
 
-    // --- STEP-BY-STEP LOGIN WIZARD ---
+    // --- 4-STEP LOGIN WIZARD WITH TERMS & CONDITIONS ---
     function updateLoginProgress(step) {
       const bar = document.getElementById("login-progress-bar");
-      bar.style.width = step === 1 ? "33.33%" : (step === 2 ? "66.66%" : "100%");
-      document.getElementById("prog-lbl-1").className = step >= 1 ? "text-emerald-500 font-extrabold" : "text-slate-400";
-      document.getElementById("prog-lbl-2").className = step >= 2 ? "text-emerald-500 font-extrabold" : "text-slate-400";
-      document.getElementById("prog-lbl-3").className = step >= 3 ? "text-emerald-500 font-extrabold" : "text-slate-400";
+      const widths = { 1: "25%", 2: "50%", 3: "75%", 4: "100%" };
+      if (bar) bar.style.width = widths[step] || "25%";
 
-      document.getElementById("login-step-1").classList.toggle("hidden", step !== 1);
-      document.getElementById("login-step-2").classList.toggle("hidden", step !== 2);
-      document.getElementById("login-step-3").classList.toggle("hidden", step !== 3);
+      for (let i = 1; i <= 4; i++) {
+        const lbl = document.getElementById(`prog-lbl-${i}`);
+        if (lbl) {
+          lbl.className = step >= i ? "text-emerald-500 font-extrabold" : "text-slate-400";
+        }
+        const panel = document.getElementById(`login-step-${i}`);
+        if (panel) panel.classList.toggle("hidden", step !== i);
+      }
     }
+
+    window.goToLoginStep1 = function() {
+      document.getElementById("auth-status-msg").innerText = "";
+      updateLoginProgress(1);
+    };
+
+    window.goToLoginStep2 = function() {
+      const gstin = document.getElementById("inp-auth-gstin").value.trim().toUpperCase();
+      const shopName = document.getElementById("inp-shop-name").value.trim();
+      const email = document.getElementById("inp-email").value.trim();
+      const waPhone = document.getElementById("inp-owner-whatsapp").value.replace(/\D/g, "");
+      const password = document.getElementById("inp-password").value.trim();
+      const setupPin = document.getElementById("inp-setup-admin-pin").value.trim();
+      const msgEl = document.getElementById("auth-status-msg");
+
+      if (document.getElementById("b_trap_name").value) return;
+      if (!gstin || gstin.length !== 15) { msgEl.innerText = "Please enter a valid 15-digit Store GSTIN."; return; }
+      if (!shopName) { msgEl.innerText = "Please enter your Shop / Store Name."; return; }
+      if (!email || !password) { msgEl.innerText = "Email and Password are required."; return; }
+      if (waPhone.length < 10) { msgEl.innerText = "Valid 10-digit Owner WhatsApp number is required."; return; }
+      if (!/^\d{8}$/.test(setupPin)) { msgEl.innerText = "Set an 8-digit numeric Admin PIN."; return; }
+
+      msgEl.innerText = "";
+      pendingAuthData = { gstin, shopName, email, waPhone, setupPin };
+      updateLoginProgress(2);
+    };
+
+    window.goToLoginStep3Terms = function() {
+      const msgEl = document.getElementById("auth-status-msg");
+      if (selectedLoginVertical === "custom") {
+        const customName = document.getElementById("inp-custom-vertical-name")?.value.trim();
+        const customCatsRaw = document.getElementById("inp-custom-categories")?.value.trim();
+        if (!customName) {
+          msgEl.innerText = "Please enter your Custom Business Type (e.g. Car Garage, Stationery).";
+          return;
+        }
+        VERTICAL_CATALOGS.custom.name = customName;
+        if (customCatsRaw) {
+          const parsedCats = customCatsRaw.split(",").map(c => c.trim()).filter(Boolean);
+          if (parsedCats.length) VERTICAL_CATEGORIES.custom = parsedCats;
+        }
+      }
+      msgEl.innerText = "";
+      updateLoginProgress(3);
+    };
+
+    window.goToLoginStep4Otp = function() {
+      const msgEl = document.getElementById("auth-status-msg");
+      const accepted = document.getElementById("chk-accept-terms")?.checked;
+      if (!accepted) {
+        msgEl.innerText = "⚠️ You must read and check the Terms & Conditions box before proceeding to OTP verification.";
+        return;
+      }
+
+      msgEl.innerText = "";
+      const { email, waPhone } = pendingAuthData;
+      if (email === "owner@storepos.com") {
+        expectedEmailOtp = "111111";
+        expectedWaOtp = "222222";
+      } else {
+        expectedEmailOtp = Math.floor(100000 + Math.random() * 900000).toString();
+        expectedWaOtp = Math.floor(100000 + Math.random() * 900000).toString();
+      }
+      document.getElementById("lbl-2fa-email").innerText = email;
+      document.getElementById("lbl-2fa-wa").innerText = waPhone;
+      document.getElementById("txt-2fa-hint").innerText = `Dispatched OTPs -> Email: ${expectedEmailOtp} | WhatsApp: ${expectedWaOtp}`;
+      updateLoginProgress(4);
+    };
     // --- DEMO CREDENTIALS AUTO-FILL ---
     window.fillQuickAuthDemo = function() {
       const gstinInp = document.getElementById("inp-auth-gstin");
@@ -1457,6 +1528,8 @@
       const waInp = document.getElementById("inp-owner-whatsapp");
       const passInp = document.getElementById("inp-password");
       const pinInp = document.getElementById("inp-setup-admin-pin");
+      const termsChk = document.getElementById("chk-accept-terms");
+      if (termsChk) termsChk.checked = true;
 
       if (gstinInp) gstinInp.value = "23AAAAA0000A1Z5";
       if (shopInp) shopInp.value = "Shree Krishna Retail Store";
