@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -24,7 +24,6 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   
@@ -67,8 +66,7 @@
     }
   </style>
 </head>
-<body data-paper-width="58mm" data-print-format="thermal" class="dark bg-slate-100 dark:bg-[#060d17] text-slate-900 dark:text-slate-100 min-h-screen font-sans selection:bg-indigo-600 selection:text-white flex flex-col justify-between transition-colors duration-200">
-
+<body data-paper-width="58mm" data-print-format="thermal" class="bg-slate-100 dark:bg-[#060d17] text-slate-900 dark:text-slate-100 min-h-screen font-sans selection:bg-indigo-600 selection:text-white flex flex-col justify-between transition-colors duration-200"></body>
   <!-- ========================================================
        1. STEP-BY-STEP LOGIN WIZARD WITH PROGRESS BAR
        ======================================================== -->
@@ -83,15 +81,16 @@
         <p class="text-xs text-slate-500 dark:text-slate-400">Zero-Trust High-Speed Multi-Tenant Counter POS</p>
       </div>
 
-      <!-- 3-Step Login Progress Bar -->
+      <!-- 4-Step Login Progress Bar -->
       <div class="bg-white dark:bg-[#0e1a2b] border border-slate-200 dark:border-[#1e324f] rounded-2xl p-3.5 shadow">
-        <div class="flex items-center justify-between text-[11px] font-bold mb-2">
-          <span id="prog-lbl-1" class="text-emerald-500">1. Owner Details</span>
+        <div class="grid grid-cols-4 text-center text-[10px] font-bold mb-2 gap-1">
+          <span id="prog-lbl-1" class="text-emerald-500">1. Details</span>
           <span id="prog-lbl-2" class="text-slate-400">2. Store Type</span>
-          <span id="prog-lbl-3" class="text-slate-400">3. Dual-OTP Verify</span>
+          <span id="prog-lbl-3" class="text-slate-400">3. Terms</span>
+          <span id="prog-lbl-4" class="text-slate-400">4. Dual-OTP</span>
         </div>
         <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-          <div id="login-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 33.33%;"></div>
+          <div id="login-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 25%;"></div>
         </div>
       </div>
 
@@ -178,7 +177,7 @@
               <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Car Garage, Stationery, Boutique, Electronics</div>
             </button>
           </div>
-          <!-- Custom Store Designer Input (Appears when 4th option is selected) -->
+
           <div id="custom-store-designer-box" class="hidden bg-indigo-950/30 border border-indigo-500/40 rounded-xl p-3 space-y-2.5 text-xs">
             <div class="font-extrabold text-indigo-400">🎨 Design Your Custom Store</div>
             <div>
@@ -193,14 +192,40 @@
 
           <div class="flex gap-2 pt-1">
             <button type="button" onclick="goToLoginStep1()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">← Back</button>
-            <button type="button" onclick="goToLoginStep3()" class="w-2/3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg">Send Dual OTPs →</button>
+            <button type="button" onclick="goToLoginStep3Terms()" class="w-2/3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg">Next: Terms & Conditions →</button>
           </div>
         </div>
 
-        <!-- STEP 3: DUAL OTP VERIFICATION -->
-        <div id="login-step-3" class="hidden space-y-4">
+        <!-- STEP 3: TERMS & CONDITIONS AGREEMENT -->
+        <div id="login-step-3" class="hidden space-y-3.5">
+          <div class="border-b border-slate-200 dark:border-slate-800 pb-2">
+            <span class="font-extrabold text-sm">Step 3: Merchant Terms & Compliance</span>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Please read and accept the StorePOS Cloud agreement before OTP verification.</p>
+          </div>
+
+          <div class="bg-slate-50 dark:bg-[#08111e] border border-slate-200 dark:border-slate-800 rounded-xl p-3 max-h-44 overflow-y-auto text-[11px] text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <p><strong>1. Multi-Tenant Data Isolation & Privacy (DPDP Act 2023):</strong> Your store's sales, GSTIN records, inventory, and customer Khata ledger are strictly isolated to your registered store credentials. StorePOS does not share or sell merchant transaction data to third parties.</p>
+            <p><strong>2. Tax & GST Compliance Responsibility:</strong> The merchant is responsible for verifying applicable GST slabs (0%, 5%, 12%, 18%) and ensuring valid GSTIN details are configured for tax invoices and Tally voucher statements.</p>
+            <p><strong>3. Admin Master PIN & Staff Access Controls:</strong> The 8-digit Admin PIN protects subscription management, price edits, audit trails, and cash drawer reconciliations. Keep your Admin PIN confidential from counter staff.</p>
+            <p><strong>4. Offline Sync & Local Persistence:</strong> Invoices punched while offline are stored locally in encrypted browser storage and synchronize automatically once internet connectivity resumes.</p>
+            <p><strong>5. Subscription & WhatsApp Utility Credits:</strong> Monthly plans can be cancelled anytime from the Admin Dashboard. Prepaid WhatsApp receipt credits do not expire at month-end.</p>
+          </div>
+
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 cursor-pointer">
+            <input type="checkbox" id="chk-accept-terms" class="mt-0.5 w-4 h-4 rounded text-emerald-500 focus:ring-0 cursor-pointer">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">I have read and agree to the StorePOS Cloud Terms & Conditions, Data Privacy Policy, and GST Billing Guidelines.</span>
+          </label>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="goToLoginStep2()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">← Back</button>
+            <button type="button" onclick="goToLoginStep4Otp()" class="w-2/3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg">Accept & Send Dual OTPs →</button>
+          </div>
+        </div>
+
+        <!-- STEP 4: DUAL OTP VERIFICATION -->
+        <div id="login-step-4" class="hidden space-y-4">
           <div class="border-b border-slate-200 dark:border-slate-800 pb-2.5">
-            <span class="font-extrabold text-sm">Step 3: Dual-Channel OTP Verification</span>
+            <span class="font-extrabold text-sm">Step 4: Dual-Channel OTP Verification</span>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Verify both 6-digit codes sent to your Email & WhatsApp.</p>
           </div>
 
@@ -218,11 +243,10 @@
           <div id="txt-2fa-hint" class="text-[11px] text-amber-500 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 font-mono text-center"></div>
 
           <div class="flex gap-2 pt-1">
-            <button type="button" onclick="goToLoginStep2()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">← Back</button>
+            <button type="button" onclick="goToLoginStep3Terms()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">← Back</button>
             <button type="button" onclick="submit2FAVerification()" class="w-2/3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg">Verify & Open Store →</button>
           </div>
         </div>
-
         <div id="auth-status-msg" class="text-xs text-rose-500 text-center font-semibold"></div>
       </div>
     </div>
@@ -440,8 +464,8 @@
         </div>
       </div>
       
-      <!-- Active Subscription Badge -->
-      <div onclick="openSubscriptionManagerFromApp()" class="flex items-center gap-1.5 px-3 py-1 bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-300 rounded-xl text-xs font-bold cursor-pointer hover:bg-amber-500/25 transition">
+      <!-- Active Subscription Badge (Admin Restricted) -->
+      <div onclick="openSubscriptionManagerFromApp()" title="Admin access required to manage subscription" class="flex items-center gap-1.5 px-3 py-1 bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-300 rounded-xl text-xs font-bold cursor-pointer hover:bg-amber-500/25 transition">
         <span>👑</span>
         <span id="header-plan-badge">Growth Plan Active</span>
       </div>
@@ -867,7 +891,7 @@
         <div class="grid grid-cols-2 gap-2 border-t border-slate-200 dark:border-slate-800 pt-2">
           <div>
             <label class="text-[10px] text-slate-400 font-bold block mb-1">Supplier Name *</label>
-            <input id="inp-new-supp-name" type="text" placeholder="e.g. Asian Paints Depot" class="w-full bg-slate-50 dark:bg-[#08111e] border border-slate-300 dark:border-slate-700 rounded-lg p-2 outline-none">
+            <input id="inp-new-supp-name" type="text" placeholder="Enter Supplier / Kitchen Name" class="w-full bg-slate-50 dark:bg-[#08111e] border border-slate-300 dark:border-slate-700 rounded-lg p-2 outline-none">
           </div>
           <div>
             <label class="text-[10px] text-slate-400 font-bold block mb-1">Supplier WhatsApp *</label>
@@ -1363,7 +1387,7 @@
 
     let isCashCalcEnabled = localStorage.getItem("storepos_cash_calc_enabled") !== "false";
     let isReturnAuditLogged = localStorage.getItem("storepos_log_returns_audit") === "true";
-    let isDarkMode = localStorage.getItem("storepos_theme") !== "light";
+    let isDarkMode = localStorage.getItem("storepos_theme") === "dark";
     let storeGstin = localStorage.getItem("storepos_gstin") || "23AAAAA0000A1Z5";
     let currentPaperWidth = "58mm";
     let activeCategoryFilter = "All";
@@ -1425,7 +1449,29 @@
       document.getElementById("login-step-2").classList.toggle("hidden", step !== 2);
       document.getElementById("login-step-3").classList.toggle("hidden", step !== 3);
     }
+    // --- DEMO CREDENTIALS AUTO-FILL ---
+    window.fillQuickAuthDemo = function() {
+      const gstinInp = document.getElementById("inp-auth-gstin");
+      const shopInp = document.getElementById("inp-shop-name");
+      const emailInp = document.getElementById("inp-email");
+      const waInp = document.getElementById("inp-owner-whatsapp");
+      const passInp = document.getElementById("inp-password");
+      const pinInp = document.getElementById("inp-setup-admin-pin");
 
+      if (gstinInp) gstinInp.value = "23AAAAA0000A1Z5";
+      if (shopInp) shopInp.value = "Shree Krishna Retail Store";
+      if (emailInp) emailInp.value = "owner@storepos.com";
+      if (waInp) waInp.value = "9876543210";
+      if (passInp) passInp.value = "StorePOS@123";
+      if (pinInp) pinInp.value = "12345678";
+
+      if (typeof selectLoginStoreType === "function") {
+        selectLoginStoreType(selectedLoginVertical || "fmcg");
+      }
+
+      const banner = document.getElementById("demo-credentials-banner");
+      if (banner) banner.classList.remove("hidden");
+    };
     window.goToLoginStep1 = function() {
       document.getElementById("auth-status-msg").innerText = "";
       updateLoginProgress(1);
@@ -1684,9 +1730,43 @@
     };
 
     window.openSubscriptionManagerFromApp = function() {
+      if (!isAdminUnlocked) {
+        alert("🔒 Access Denied: Only the Store Owner / Admin can view or manage subscription plans. Please unlock Admin Mode first.");
+        handleAdminModeAccess();
+        return;
+      }
       document.getElementById("view-app").classList.add("hidden");
       syncSubscriptionLockUI();
       document.getElementById("view-onboarding-plan").classList.remove("hidden");
+    };
+
+    window.selectSubscriptionTier = function(tier) {
+      // Allow selection during initial first-time onboarding before app launches
+      const isInitialOnboarding = document.getElementById("view-app").classList.contains("hidden") && 
+                                  !localStorage.getItem(`storepos_catalog_${storeGstin}`);
+
+      if (!isInitialOnboarding && !isAdminUnlocked) {
+        return alert("🔒 Admin Master access required to modify subscription plans.");
+      }
+
+      const isPlanActive = localStorage.getItem(`storepos_plan_active_${storeGstin}`) === "true";
+      if (isPlanActive) {
+        return alert("🔒 You already have an active plan. Please cancel your current subscription before choosing another plan.");
+      }
+      selectedSubTier = tier;
+      syncSubscriptionLockUI();
+    };
+
+    window.cancelActiveSubscription = function() {
+      if (!isAdminUnlocked) {
+        return alert("🔒 Access Denied: Only the Store Owner / Admin can cancel an active subscription.");
+      }
+      if (!confirm("⚠️ Are you sure you want to cancel your active subscription plan?\nOnce cancelled, you can select a different tier.")) return;
+      localStorage.setItem(`storepos_plan_active_${storeGstin}`, "false");
+      recordAuditEntry({ type: "PLAN CANCELLED", title: "Subscription Plan Cancelled", details: "Admin deactivated current subscription tier." });
+      syncSubscriptionLockUI();
+      updateAdminSubscriptionDisplay();
+      alert("Subscription cancelled. You may now select a new plan.");
     };
 
     window.commitOnboardingAndLaunchTerminal = function() {
@@ -1733,14 +1813,18 @@
 
     // --- STRICT STORE CATEGORY SEGREGATION ---
     function initSegregatedCategoryTabs() {
-      const cats = ["All", ...(VERTICAL_CATEGORIES[selectedLoginVertical] || [])];
-      const container = document.getElementById("catalog-category-tabs");
-      container.innerHTML = cats.map(c => `
-        <button type="button" onclick="setActiveCategoryFilter('${c}')" class="px-3 py-1.5 rounded-xl font-bold transition ${activeCategoryFilter === c ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-[#0e1a2b] border border-slate-200 dark:border-[#1e324f]'}">
-          ${c}
-        </button>
-      `).join("");
-    }
+  const cats = ["All", ...(VERTICAL_CATEGORIES[selectedLoginVertical] || [])];
+  const container = document.getElementById("catalog-category-tabs");
+  if (!container) return;
+  container.innerHTML = cats.map(c => {
+    const isActive = activeCategoryFilter.trim().toLowerCase() === c.trim().toLowerCase();
+    return `
+      <button type="button" onclick="setActiveCategoryFilter('${c.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl font-bold transition ${isActive ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-[#0e1a2b] border border-slate-200 dark:border-[#1e324f] text-slate-700 dark:text-slate-200'}">
+        ${c}
+      </button>
+    `;
+  }).join("");
+}
 
     window.setActiveCategoryFilter = function(cat) {
       activeCategoryFilter = cat;
@@ -1749,15 +1833,25 @@
     };
 
     window.openAddProductModal = function() {
-      const cats = VERTICAL_CATEGORIES[selectedLoginVertical] || ["General"];
-      document.getElementById("lbl-add-prod-vertical").innerText = VERTICAL_CATALOGS[selectedLoginVertical].name;
-      document.getElementById("sel-new-prod-cat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
-      document.getElementById("inp-new-prod-name").value = "";
-      document.getElementById("inp-new-prod-rate").value = "";
-      document.getElementById("inp-new-supp-name").value = "";
-      document.getElementById("inp-new-supp-phone").value = "";
-      document.getElementById("modal-add-product").classList.remove("hidden");
-    };
+  const cats = VERTICAL_CATEGORIES[selectedLoginVertical] || ["General"];
+  document.getElementById("lbl-add-prod-vertical").innerText = VERTICAL_CATALOGS[selectedLoginVertical].name;
+  document.getElementById("sel-new-prod-cat").innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+
+  const suppPlaceholders = {
+    fmcg: "e.g. ITC / HUL Wholesale Depot",
+    sweets: "e.g. Bikaner Mithai Kitchen",
+    hardware_paint: "e.g. Asian Paints / Astral Depot",
+    custom: "e.g. Authorized Vendor / Supplier"
+  };
+  const suppInp = document.getElementById("inp-new-supp-name");
+  suppInp.value = "";
+  suppInp.placeholder = suppPlaceholders[selectedLoginVertical] || "Enter Supplier Name";
+
+  document.getElementById("inp-new-prod-name").value = "";
+  document.getElementById("inp-new-prod-rate").value = "";
+  document.getElementById("inp-new-supp-phone").value = "";
+  document.getElementById("modal-add-product").classList.remove("hidden");
+};
 
     window.closeAddProductModal = function() {
       document.getElementById("modal-add-product").classList.add("hidden");
@@ -1769,7 +1863,8 @@
       const uom = document.getElementById("sel-new-prod-basis").value;
       const rate = parseFloat(document.getElementById("inp-new-prod-rate").value);
       const stock = Math.max(0, parseFloat(document.getElementById("inp-new-prod-stock").value) || 0);
-      const suppName = document.getElementById("inp-new-supp-name").value.trim() || "Direct Vendor";
+      const defaultSupps = { fmcg: "FMCG Wholesale Depot", sweets: "In-House Mithai Kitchen", hardware_paint: "Hardware & Paint Depot", custom: "Authorized Supplier" };
+      const suppName = document.getElementById("inp-new-supp-name").value.trim() || defaultSupps[selectedLoginVertical] || "Direct Supplier";
       const suppPhone = document.getElementById("inp-new-supp-phone").value.replace(/\D/g, "") || "9876543210";
 
       if (!name || isNaN(rate) || rate <= 0) return alert("Enter valid product name and rate.");
@@ -1797,10 +1892,12 @@
       const grid = document.getElementById("catalog-cards-grid");
       const q = (document.getElementById("inp-catalog-search")?.value || "").toLowerCase();
       const list = currentInventory.filter(i => {
-        const matchCat = activeCategoryFilter === "All" || i.category === activeCategoryFilter;
-        const matchQ = !q || i.custom_name.toLowerCase().includes(q) || (i.barcode && i.barcode.toLowerCase().includes(q));
-        return matchCat && matchQ;
-      });
+    const itemCat = (i.category || "").trim().toLowerCase();
+    const targetCat = (activeCategoryFilter || "All").trim().toLowerCase();
+    const matchCat = targetCat === "all" || itemCat === targetCat;
+    const matchQ = !q || (i.custom_name || "").toLowerCase().includes(q) || (i.barcode && i.barcode.toLowerCase().includes(q));
+    return matchCat && matchQ;
+    });
 
       grid.innerHTML = list.map(item => {
         const stock = Math.max(0, Number(item.current_stock ?? 0));
