@@ -169,14 +169,26 @@
               <div class="text-xs font-black">🍰 Sweets & Bakery</div>
               <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">250 Varieties • Mithai, Cakes, Weighing Scale</div>
             </button>
-            <button type="button" onclick="selectLoginStoreType('hardware')" id="login-type-hardware" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#08111e] text-left transition">
-              <div class="text-xs font-black">🔧 Hardware & Sanitary</div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">200 Items • CPVC Pipes, Fittings, Tools</div>
+            <button type="button" onclick="selectLoginStoreType('hardware_paint')" id="login-type-hardware_paint" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#08111e] text-left transition">
+              <div class="text-xs font-black">🛠️ Hardware, Sanitary & Paints</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">400 Items • Pipes, Tools, Emulsions, Putty</div>
             </button>
-            <button type="button" onclick="selectLoginStoreType('paint')" id="login-type-paint" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#08111e] text-left transition">
-              <div class="text-xs font-black">🎨 Paints & Wall Care</div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">200 Items • Emulsions, Putty, Primers, Rollers</div>
+            <button type="button" onclick="selectLoginStoreType('custom')" id="login-type-custom" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#08111e] text-left transition">
+              <div class="text-xs font-black">✨ Custom / Universal Store</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Car Garage, Stationery, Boutique, Electronics</div>
             </button>
+          </div>
+          <!-- Custom Store Designer Input (Appears when 4th option is selected) -->
+          <div id="custom-store-designer-box" class="hidden bg-indigo-950/30 border border-indigo-500/40 rounded-xl p-3 space-y-2.5 text-xs">
+            <div class="font-extrabold text-indigo-400">🎨 Design Your Custom Store</div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Your Business Type Label *</label>
+              <input id="inp-custom-vertical-name" type="text" placeholder="e.g. Auto Garage & Spares / Stationery Hub" class="w-full bg-white dark:bg-[#08111e] border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs font-bold outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Your Custom Categories (Comma Separated) *</label>
+              <input id="inp-custom-categories" type="text" placeholder="e.g. Engine Oil, Spare Parts, Labour Service" class="w-full bg-white dark:bg-[#08111e] border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs font-semibold outline-none focus:border-indigo-500">
+            </div>
           </div>
 
           <div class="flex gap-2 pt-1">
@@ -826,8 +838,11 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-[10px] text-slate-400 font-bold block mb-1">Store Category (Segregated)</label>
-            <select id="sel-new-prod-cat" class="w-full bg-slate-50 dark:bg-[#08111e] border border-slate-300 dark:border-slate-700 rounded-lg p-2 outline-none"></select>
+            <label class="text-[10px] text-slate-400 font-bold block mb-1">Store Category</label>
+            <div class="flex gap-1">
+              <select id="sel-new-prod-cat" class="w-full bg-slate-50 dark:bg-[#08111e] border border-slate-300 dark:border-slate-700 rounded-lg p-2 outline-none"></select>
+              <button type="button" onclick="promptAddCustomCategory()" title="Add New Category" class="px-2.5 bg-indigo-600 text-white font-black rounded-lg text-xs">+</button>
+            </div>
           </div>
           <div>
             <label class="text-[10px] text-slate-400 font-bold block mb-1">Sale Basis</label>
@@ -1168,8 +1183,8 @@
     const VERTICAL_CATEGORIES = {
       fmcg: ["Groceries", "Snacks", "Beverages", "Dairy & Bakery", "Household"],
       sweets: ["Traditional Mithai", "Samosa & Namkeen", "Cakes & Pastries", "Ice Creams & Shakes"],
-      hardware: ["Plumbing & Pipes", "Fasteners & Screws", "Hand & Power Tools", "Bath & Faucets", "Adhesives"],
-      paint: ["Interior Emulsion", "Exterior Weatherproof", "Primers & Putty", "Enamel Gloss", "Brushes & Rollers"]
+      hardware_paint: ["Plumbing & Pipes", "Fasteners & Screws", "Hand & Power Tools", "Bath & Faucets", "Adhesives","Interior Emulsion", "Exterior Weatherproof", "Primers & Putty", "Enamel Gloss", "Brushes & Rollers"],
+      custom: ["General Items", "Services / Labour", "Accessories"]
     };
 
     // Multi-Vertical Master Catalog Generator (1,150 SKUs)
@@ -1265,8 +1280,8 @@
         });
       }
 
-      const paintItems = [];
-      const paintBases = [
+      const hwPaintItems = [];
+      const combinedBases = [
         { name: "Asian Paints Tractor Emulsion", uom: "L", price: 165 },
         { name: "Asian Paints Apcolite Premium Satin", uom: "L", price: 310 },
         { name: "Asian Paints Royale Luxury Emulsion", uom: "L", price: 540 },
@@ -1286,27 +1301,7 @@
         { name: "Dr. Fixit Pidiproof LW+ Waterproofing", uom: "L", price: 160 },
         { name: "NC Thinner Industrial Grade", uom: "L", price: 135 },
         { name: "Professional Wall Roller Brush", uom: "pc", price: 180 },
-        { name: "Waterproof Emery Sandpaper Sheet", uom: "pc", price: 25 }
-      ];
-      for (let i = 0; i < 200; i++) {
-        const b = paintBases[i % paintBases.length];
-        const shade = Math.floor(i / paintBases.length) + 1;
-        paintItems.push({
-          id: `PNT-${101 + i}`,
-          custom_name: shade > 1 ? `${b.name} - Shade #${shade}` : b.name,
-          category: b.cat,
-          uom: b.uom,
-          unit_price: b.price + ((i % 5) * 15),
-          cost_price: Math.round(b.price * 0.84),
-          current_stock: i === 2 ? 3 : 20 + (i % 25),
-          barcode: `89030${1000 + i}`,
-          supplier_name: b.supp,
-          supplier_phone: b.phone
-        });
-      }
-
-      const hardwareItems = [];
-      const hwBases = [
+        { name: "Waterproof Emery Sandpaper Sheet", uom: "pc", price: 25 },
         { name: "Astral CPVC Pipe SDR 11 (3m)", uom: "pc", price: 280 },
         { name: "Supreme UPVC Plumbing Pipe", uom: "pc", price: 210 },
         { name: "CPVC 90 Degree Elbow", uom: "pc", price: 35 },
@@ -1328,18 +1323,18 @@
         { name: "SS Door Aldrop Sliding Bolt 12\"", uom: "pc", price: 320 },
         { name: "Heavy Duty Brass Padlock 65mm", uom: "pc", price: 410 }
       ];
-      for (let i = 0; i < 200; i++) {
-        const b = hwBases[i % hwBases.length];
-        const size = Math.floor(i / hwBases.length) + 1;
-        hardwareItems.push({
-          id: `HDW-${101 + i}`,
-          custom_name: size > 1 ? `${b.name} (Size #${size})` : b.name,
+      for (let i = 0; i < 400; i++) {
+        const b = combinedBases[i % combinedBases.length];
+        const variant = Math.floor(i / combinedBases.length) + 1;
+        hwPaintItems.push({
+          id: `HWP-${101 + i}`,
+          custom_name: variant > 1 ? `${b.name} - Spec #${variant}` : b.name,
           category: b.cat,
           uom: b.uom,
-          unit_price: b.price + ((i % 4) * 10),
-          cost_price: Math.round(b.price * 0.78),
-          current_stock: i === 2 ? 2 : 30 + (i % 40),
-          barcode: `89040${1000 + i}`,
+          unit_price: b.price + ((i % 5) * 15),
+          cost_price: Math.round(b.price * 0.80),
+          current_stock: i === 2 ? 3 : 20 + (i % 30),
+          barcode: `89030${1000 + i}`,
           supplier_name: b.supp,
           supplier_phone: b.phone
         });
@@ -1348,8 +1343,8 @@
       return {
         fmcg: { name: "FMCG & Grocery", items: fmcgItems },
         sweets: { name: "Sweets & Bakery", items: sweetItems },
-        paint: { name: "Paints & Wall Care", items: paintItems },
-        hardware: { name: "Hardware & Sanitary", items: hardwareItems }
+        hardware_paint: { name: "Hardware, Sanitary & Paints", items: hwPaintItems },
+        custom: { name: "Custom Store", items: [] }
       };
     })();
 
@@ -1457,17 +1452,38 @@
       updateLoginProgress(2);
     };
 
-    window.selectLoginStoreType = function(typeKey) {
+   window.selectLoginStoreType = function(typeKey) {
       selectedLoginVertical = typeKey;
-      ['fmcg', 'sweets', 'hardware', 'paint'].forEach(k => {
+      ['fmcg', 'sweets', 'hardware_paint', 'custom'].forEach(k => {
         const btn = document.getElementById(`login-type-${k}`);
+        if (!btn) return;
         btn.className = k === typeKey
           ? "p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-left transition"
           : "p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#08111e] text-left transition";
       });
+
+      const customBox = document.getElementById("custom-store-designer-box");
+      if (customBox) {
+        customBox.classList.toggle("hidden", typeKey !== "custom");
+      }
     };
 
     window.goToLoginStep3 = function() {
+      if (selectedLoginVertical === "custom") {
+        const customName = document.getElementById("inp-custom-vertical-name")?.value.trim();
+        const customCatsRaw = document.getElementById("inp-custom-categories")?.value.trim();
+        if (!customName) {
+          document.getElementById("auth-status-msg").innerText = "Please enter your Custom Business Type (e.g. Car Garage, Stationery).";
+          return;
+        }
+        VERTICAL_CATALOGS.custom.name = customName;
+        if (customCatsRaw) {
+          const parsedCats = customCatsRaw.split(",").map(c => c.trim()).filter(Boolean);
+          if (parsedCats.length) VERTICAL_CATEGORIES.custom = parsedCats;
+        }
+      }
+
+      document.getElementById("auth-status-msg").innerText = "";
       const { email, waPhone } = pendingAuthData;
       if (email === "owner@storepos.com") {
         expectedEmailOtp = "111111";
@@ -1480,16 +1496,6 @@
       document.getElementById("lbl-2fa-wa").innerText = waPhone;
       document.getElementById("txt-2fa-hint").innerText = `Dispatched OTPs -> Email: ${expectedEmailOtp} | WhatsApp: ${expectedWaOtp}`;
       updateLoginProgress(3);
-    };
-
-    window.fillQuickAuthDemo = function() {
-      document.getElementById("inp-auth-gstin").value = "23AAAAA0000A1Z5";
-      document.getElementById("inp-shop-name").value = "Shree Krishna Retail Store";
-      document.getElementById("inp-email").value = "owner@storepos.com";
-      document.getElementById("inp-owner-whatsapp").value = "9876543210";
-      document.getElementById("inp-password").value = "StorePOS@123";
-      document.getElementById("inp-setup-admin-pin").value = "12345678";
-      document.getElementById("demo-credentials-banner").classList.remove("hidden");
     };
 
     window.submit2FAVerification = async function() {
@@ -1505,6 +1511,12 @@
       localStorage.setItem("storepos_owner_email", email);
       localStorage.setItem("storepos_owner_whatsapp", waPhone);
       localStorage.setItem(`storepos_vertical_${gstin}`, selectedLoginVertical);
+
+      if (selectedLoginVertical === "custom") {
+        localStorage.setItem(`storepos_custom_vname_${gstin}`, VERTICAL_CATALOGS.custom.name);
+        localStorage.setItem(`storepos_custom_cats_${gstin}`, JSON.stringify(VERTICAL_CATEGORIES.custom));
+      }
+
       window.activeUser = { email, shopName, gstin, waPhone, vertical: selectedLoginVertical };
 
       const pinHash = await hashSaltedPin(setupPin, gstin);
@@ -1515,17 +1527,46 @@
 
       const existingCatalog = localStorage.getItem(`storepos_catalog_${gstin}`);
       if (!existingCatalog) {
-        const catalog = VERTICAL_CATALOGS[selectedLoginVertical];
-        document.getElementById("onboard-goods-title").innerText = `Select ${catalog.name} Goods`;
-        onboardCheckedIds = new Set(catalog.items.slice(0, 8).map(i => i.id));
-        renderOnboardingGoodsGrid();
-        document.getElementById("view-onboarding-goods").classList.remove("hidden");
+        if (selectedLoginVertical === "custom") {
+          // Custom store skips preset checklist and goes directly to Plan selection
+          currentInventory = [];
+          saveInventoryState();
+          syncSubscriptionLockUI();
+          document.getElementById("view-onboarding-plan").classList.remove("hidden");
+        } else {
+          const catalog = VERTICAL_CATALOGS[selectedLoginVertical];
+          document.getElementById("onboard-goods-title").innerText = `Select ${catalog.name} Goods`;
+          onboardCheckedIds = new Set(catalog.items.slice(0, 8).map(i => i.id));
+          renderOnboardingGoodsGrid();
+          document.getElementById("view-onboarding-goods").classList.remove("hidden");
+        }
       } else {
+        // Restore custom store metadata if returning user
+        if (selectedLoginVertical === "custom") {
+          const savedName = localStorage.getItem(`storepos_custom_vname_${gstin}`);
+          const savedCats = localStorage.getItem(`storepos_custom_cats_${gstin}`);
+          if (savedName) VERTICAL_CATALOGS.custom.name = savedName;
+          if (savedCats) VERTICAL_CATEGORIES.custom = JSON.parse(savedCats);
+        }
         currentInventory = JSON.parse(existingCatalog);
         recentBills = JSON.parse(localStorage.getItem(`storepos_bills_${gstin}`) || "[]");
         auditLogs = JSON.parse(localStorage.getItem(`storepos_audit_${gstin}`) || "[]");
         launchMainPOSShell();
       }
+    };
+
+    // Helper for the "+" category button inside Add Product Modal
+    window.promptAddCustomCategory = function() {
+      const newCat = prompt("Enter New Store Category Name (e.g. Brake Pads, Notebooks):");
+      if (!newCat || !newCat.trim()) return;
+      const clean = newCat.trim();
+      if (!VERTICAL_CATEGORIES[selectedLoginVertical].includes(clean)) {
+        VERTICAL_CATEGORIES[selectedLoginVertical].push(clean);
+        localStorage.setItem(`storepos_custom_cats_${storeGstin}`, JSON.stringify(VERTICAL_CATEGORIES[selectedLoginVertical]));
+      }
+      const sel = document.getElementById("sel-new-prod-cat");
+      sel.innerHTML = VERTICAL_CATEGORIES[selectedLoginVertical].map(c => `<option value="${c}" ${c === clean ? 'selected' : ''}>${c}</option>`).join("");
+      initSegregatedCategoryTabs();
     };
 
     // --- ONBOARDING GOODS & SUBSCRIPTION LOCKING ---
