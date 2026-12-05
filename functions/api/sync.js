@@ -22,6 +22,12 @@ function jsonResponse(body, status, headers) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function toBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 function fromBase64Url(str) {
   const b64 = str.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(str.length / 4) * 4, '=');
   const bin = atob(b64);
@@ -52,6 +58,26 @@ async function hmacHex(secret, message) {
   );
   const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
   return Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function deriveAesKey(secretKey) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(secretKey)));
+  return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+async function encryptSensitiveData(plainValue, secretKey) {
+  if (plainValue === null || plainValue === undefined || plainValue === '') return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesKey(secretKey);
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(String(plainValue))
+  );
+  const combined = new Uint8Array(iv.length + cipherBuf.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(cipherBuf), iv.length);
+  return `enc.v1.aes256gcm.${toBase64Url(combined)}`;
 }
 
 async function verifySession(authHeader, expectedGstin, expectedFp, secret) {
@@ -102,6 +128,7 @@ export async function onRequestPost(context) {
   const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
   const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
   const nowIso = new Date().toISOString();
+  const encryptionKey = env.DATA_ENCRYPTION_KEY || env.JWT_SECRET;
 
   try {
     const body = await request.json();
@@ -198,15 +225,19 @@ export async function onRequestPost(context) {
 
         const cleanInvoiceNo = String(payload?.invoiceNo || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 40);
         const integrityHash = await sha256Hex(`${cleanGstin}:${cleanInvoiceNo}:${safeAmount}:${serialized}`);
+        const encryptedGstin = await encryptSensitiveData(cleanGstin, encryptionKey);
+        const encryptedBillData = await encryptSensitiveData(serialized, encryptionKey);
 
         const { error } = await supabase.from('sales').insert([{
           gstin: cleanGstin,
+          encrypted_gstin: encryptedGstin,
           invoice_number: cleanInvoiceNo,
           total_amount: safeAmount,
           payment_mode: String(payload?.paymentMode || 'CASH').replace(/[^a-zA-Z0-9_ -]/g, '').slice(0, 20),
           status: 'ACTIVE',
           integrity_hash: integrityHash,
           bill_data: payload,
+          encrypted_bill_data: encryptedBillData,
           created_at: nowIso
         }]);
         if (error) throw error;
