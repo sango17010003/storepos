@@ -44,11 +44,15 @@
       <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
         <span id="theme-icon">🌙</span>
       </button>
+      <button type="button" onclick="openCashDrawerModal()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+        Drawer: <span id="hdr-drawer-float">₹0</span>
+      </button>
       <button type="button" onclick="flushQueuedEvents()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
         Queue: <span id="queue-badge-count">0</span>
       </button>
       <button type="button" onclick="openBillsModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">Bills / Cancel</button>
       <button type="button" onclick="openAddItemModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">+ Add Entry</button>
+      <button type="button" onclick="openQuickStockModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white">Stock / Price</button>
       <button type="button" onclick="toggleAdminMode()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
         <span id="admin-btn-text">🔒 Admin Mode</span>
       </button>
@@ -156,15 +160,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="pickVertical('fmcg')" id="vbtn-fmcg" class="p-3 rounded-xl border-2 border-emerald-600 bg-emerald-500/10 text-left">
             <div class="font-black">🧺 FMCG & Grocery</div>
-            <div class="text-[10px] text-slate-500">500 Packaged & Loose Items</div>
+            <div class="text-[10px] text-slate-500">Pick items from 500 preset goods</div>
           </button>
           <button type="button" onclick="pickVertical('sweets')" id="vbtn-sweets" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
             <div class="font-black">🍰 Sweets & Bakery</div>
-            <div class="text-[10px] text-slate-500">250 Varieties • Mithai & Scale</div>
+            <div class="text-[10px] text-slate-500">Pick items from 250 Mithai & Bakery goods</div>
           </button>
           <button type="button" onclick="pickVertical('hardware_paint')" id="vbtn-hardware_paint" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
             <div class="font-black">🛠️ Hardware, Sanitary & Paints</div>
-            <div class="text-[10px] text-slate-500">400 Items • Pipes, Tools, Paints</div>
+            <div class="text-[10px] text-slate-500">Pick items from 400 Hardware & Paint goods</div>
           </button>
           <button type="button" onclick="pickVertical('custom')" id="vbtn-custom" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
             <div class="font-black">✨ Custom Store</div>
@@ -207,10 +211,10 @@
           <input id="chk-terms" type="checkbox" class="mt-0.5 w-4 h-4">
           <span class="font-bold">I read and accept the StorePOS Cloud Terms & Conditions and Privacy Policy.</span>
         </label>
-        <div class="flex gap-2">
+        <div class="flex gap-2 items-center flex-wrap">
           <div id="cf-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGg4Y2sLSMSW4Y1V"></div>
           <button type="button" onclick="toStep2()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
-          <button type="button" onclick="toStep4SendOtp()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Accept & Send OTP →</button>
+          <button type="button" onclick="toStep4SendOtp()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Accept & Send OTP →</button>
         </div>
       </div>
 
@@ -220,7 +224,7 @@
         <input id="inp-otp-code" type="text" maxlength="8" inputmode="numeric" placeholder="8-Digit OTP" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-center text-lg tracking-widest font-mono font-black outline-none">
         <div class="flex gap-2">
           <button type="button" onclick="toStep3()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
-          <button type="button" onclick="verifyOtpAndShowPlans()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Verify & Choose Plan →</button>
+          <button type="button" onclick="verifyOtpAndShowPlans()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Verify & Choose Catalog →</button>
         </div>
       </div>
 
@@ -228,12 +232,29 @@
     </div>
   </section>
 
-  <!-- SUBSCRIPTION PLANS & WHATSAPP PACKS VIEW -->
+  <!-- SELECTIVE STARTER CATALOG + SUBSCRIPTION PLANS VIEW -->
   <section id="view-plans" class="hidden max-w-6xl w-full mx-auto px-4 py-8 my-auto space-y-6 text-xs">
     <div class="text-center space-y-1">
-      <h2 class="text-2xl font-black">Choose Your StorePOS Plan</h2>
-      <p class="text-slate-500 dark:text-slate-400">Hover any plan card for full details. Active plans stay locked until cancelled by Admin.</p>
+      <h2 class="text-2xl font-black">Select Your Starter Goods & Plan</h2>
+      <p class="text-slate-500 dark:text-slate-400">Choose only the items you want to start with so your counter stays lightweight and fast.</p>
     </div>
+
+    <!-- Lightweight Selective Item Picker -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-black text-sm">🧺 Choose Goods to Load into Store (<span id="setup-selected-count" class="text-emerald-600">0</span> selected)</div>
+          <div class="text-[11px] text-slate-500">Only checked items are added. You can add more or upload CSV anytime.</div>
+        </div>
+        <div class="flex gap-2 items-center flex-wrap">
+          <input id="inp-setup-search" type="text" oninput="renderSetupPicker()" placeholder="Filter preset goods (keywords)..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs outline-none">
+          <button type="button" onclick="toggleAllSetupPicker(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Select Visible</button>
+          <button type="button" onclick="toggleAllSetupPicker(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Clear All</button>
+        </div>
+      </div>
+      <div id="setup-picker-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1"></div>
+    </div>
+
     <div id="plan-cards-wrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="font-extrabold">💬 Official WhatsApp Receipt & Alert Packs</div>
@@ -249,7 +270,7 @@
   <main id="view-main" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
     <div id="catalog-col" class="lg:col-span-7 space-y-3">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center justify-between">
-        <input id="inp-search" type="text" oninput="renderItems()" placeholder="Search item / member / SKU..." class="flex-1 min-w-[200px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold outline-none">
+        <input id="inp-search" type="text" oninput="renderItems()" placeholder="Search item / member / SKU / supplier (multi-keyword)..." class="flex-1 min-w-[200px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold outline-none">
         <div id="cat-tabs" class="flex gap-1.5 overflow-x-auto text-xs"></div>
       </div>
       <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[68vh] overflow-y-auto pr-1"></div>
@@ -260,37 +281,275 @@
         <h3 class="text-sm font-black">Active Counter Bill</h3>
         <button type="button" onclick="cart=[];renderCart();" class="text-xs text-rose-500 font-bold">Clear</button>
       </div>
-      <div id="cart-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
-      <div class="border-t border-slate-200 dark:border-slate-800 pt-3 flex justify-between items-baseline">
-        <span class="text-xs font-extrabold">Grand Total</span>
-        <span id="cart-total" class="text-xl font-black font-mono text-emerald-600">₹0.00</span>
+      <div id="cart-list" class="space-y-2 max-h-52 overflow-y-auto text-xs"></div>
+
+      <!-- Discount & GST / SGST Billing Controls -->
+      <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Discount (%)</label>
+          <input id="bill-discount-pct" type="number" min="0" max="100" step="0.5" oninput="renderCart()" value="0" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-mono font-bold outline-none">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">GST Rate (%)</label>
+          <select id="bill-gst-pct" onchange="renderCart()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-mono font-bold outline-none">
+            <option value="0">0% GST</option>
+            <option value="5">5% GST (2.5% CGST + 2.5% SGST)</option>
+            <option value="12">12% GST (6% CGST + 6% SGST)</option>
+            <option value="18">18% GST (9% CGST + 9% SGST)</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Customer / Khata Name (Optional)</label>
+          <input id="bill-customer-name" type="text" placeholder="Walk-in / Khata Customer Name" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 font-semibold outline-none">
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-2 text-xs">
+
+      <!-- Cash Given & Change Calculator -->
+      <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-2.5 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-[11px]">Cash Given by Customer (₹):</span>
+          <input id="bill-cash-given" type="number" min="0" step="any" oninput="renderCart()" placeholder="0.00" class="w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right font-mono font-bold outline-none">
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-500">Change to Return:</span>
+          <span id="bill-change-return" class="font-mono font-black text-emerald-600">₹0.00</span>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-2 space-y-1 text-xs">
+        <div class="flex justify-between text-slate-500"><span>Subtotal</span><span id="cart-subtotal" class="font-mono">₹0.00</span></div>
+        <div class="flex justify-between text-amber-600"><span>Discount</span><span id="cart-discount-amt" class="font-mono">-₹0.00</span></div>
+        <div class="flex justify-between text-slate-500"><span>CGST + SGST</span><span id="cart-gst-amt" class="font-mono">+₹0.00</span></div>
+        <div class="flex justify-between items-baseline pt-1 border-t border-slate-200 dark:border-slate-800">
+          <span class="text-xs font-extrabold">Grand Total</span>
+          <span id="cart-total" class="text-xl font-black font-mono text-emerald-600">₹0.00</span>
+        </div>
+      </div>
+
+      <div id="checkout-buttons-grid" class="grid grid-cols-2 gap-2 text-xs">
         <button type="button" onclick="checkoutSale('CASH')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">💵 Cash Bill</button>
         <button type="button" onclick="checkoutSale('UPI')" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black">📱 UPI Bill</button>
+        <button type="button" onclick="checkoutSale('CARD')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black">💳 Card POS</button>
+        <button type="button" id="btn-khata-checkout" onclick="checkoutSale('KHATA')" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black">📒 Khata Ledger</button>
       </div>
     </div>
 
-    <!-- Admin Panel -->
-    <div id="admin-panel" class="hidden lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
-      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+    <!-- ADMIN EXECUTIVE DASHBOARD (Focused Operations, Audit, Charts, Tally, PDF, CSV, Khata Toggle, Plan Cancel OTP) -->
+    <div id="admin-panel" class="hidden lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-5 text-xs">
+      <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
           <h2 class="text-base font-black">Admin Executive Dashboard</h2>
-          <p class="text-xs text-slate-500">Revenue analytics, audit trail & subscription controls</p>
+          <p class="text-xs text-slate-500">Daily sales audit, payment modes, supplier reorders, charts & CA Tally report</p>
         </div>
-        <div class="flex gap-2 flex-wrap">
-          <button type="button" onclick="exportTallyCsv()" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-bold">Export Tally CSV</button>
-          <button type="button" onclick="cancelSubscriptionWithOtp()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Cancel Plan</button>
+        <div class="flex gap-2 flex-wrap items-center">
+          <button type="button" onclick="openCashDrawerModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black">🪙 Morning Cash Drawer</button>
+          <button type="button" onclick="openCsvUploadModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">📥 Bulk CSV Upload</button>
+          <button type="button" onclick="exportTallyCsv()" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold">📊 Export CA Tally CSV</button>
+          <button type="button" onclick="downloadAuditPdf()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">📄 Download Audit PDF</button>
+          <button type="button" onclick="cancelSubscriptionWithOtp()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold">Cancel Plan (OTP)</button>
         </div>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="h-52"><canvas id="rev-chart"></canvas></div>
-        <div id="audit-list" class="space-y-2 max-h-52 overflow-y-auto text-xs"></div>
+
+      <!-- Khata Toggle + Default GST / Discount Settings -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-black">Khata / Credit Billing</div>
+            <div class="text-[11px] text-slate-500">Enable or disable Khata button on counter</div>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="chk-khata-enabled" type="checkbox" checked onchange="toggleKhataSetting(this.checked)" class="w-4 h-4 accent-emerald-600">
+            <span id="lbl-khata-status" class="ml-2 font-bold text-emerald-600">ON</span>
+          </label>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Default GST % (Split CGST + SGST)</label>
+          <select id="admin-default-gst" onchange="applyAdminTaxDiscountDefaults()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono font-bold outline-none">
+            <option value="0">0% (0% CGST + 0% SGST)</option>
+            <option value="5">5% (2.5% CGST + 2.5% SGST)</option>
+            <option value="12">12% (6% CGST + 6% SGST)</option>
+            <option value="18">18% (9% CGST + 9% SGST)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Default Discount %</label>
+          <input id="admin-default-discount" type="number" min="0" max="100" step="0.5" value="0" onchange="applyAdminTaxDiscountDefaults()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono font-bold outline-none">
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Total Revenue</div>
+          <div id="kpi-total-rev" class="text-lg font-black font-mono text-emerald-600 mt-1">₹0.00</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Live Cash in Hand</div>
+          <div id="kpi-cash-hand" class="text-lg font-black font-mono text-emerald-600 mt-1">₹0.00</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Opening Float</div>
+          <div id="kpi-opening-float" class="text-lg font-black font-mono mt-1">₹0.00</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Units Dispatched</div>
+          <div id="kpi-units-sold" class="text-lg font-black font-mono mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div class="text-[10px] font-extrabold uppercase text-slate-400">Catalog SKUs</div>
+          <div id="kpi-sku-count" class="text-lg font-black font-mono mt-1">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-rose-500/40 bg-rose-500/5">
+          <div class="text-[10px] font-extrabold uppercase text-rose-500">Low Stock Alerts</div>
+          <div id="kpi-low-stock" class="text-lg font-black font-mono text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Separate Daily Sales Breakdown: CASH, UPI, CARD, KHATA -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
+          <div class="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300">💵 Daily Cash Sales</div>
+          <div id="pay-sum-cash" class="text-base font-black font-mono mt-1">₹0.00</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-indigo-500/30 bg-indigo-500/5">
+          <div class="text-[10px] font-extrabold uppercase text-indigo-700 dark:text-indigo-300">📱 Daily UPI Sales</div>
+          <div id="pay-sum-upi" class="text-base font-black font-mono mt-1">₹0.00</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-sky-500/30 bg-sky-500/5">
+          <div class="text-[10px] font-extrabold uppercase text-sky-700 dark:text-sky-300">💳 Daily Card Sales</div>
+          <div id="pay-sum-card" class="text-base font-black font-mono mt-1">₹0.00</div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/5">
+          <div class="text-[10px] font-extrabold uppercase text-amber-700 dark:text-amber-300">📒 Daily Khata Credit</div>
+          <div id="pay-sum-khata" class="text-base font-black font-mono mt-1">₹0.00</div>
+        </div>
+      </div>
+
+      <!-- Sales Charts & Audit Log -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 h-60">
+          <div class="font-bold text-[11px] mb-1">📈 Daily Revenue Trend</div>
+          <div class="h-48"><canvas id="rev-chart"></canvas></div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 h-60">
+          <div class="font-bold text-[11px] mb-1">📊 Sales by Payment Mode & Top Stock</div>
+          <div class="h-48"><canvas id="vol-chart"></canvas></div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 h-60 flex flex-col">
+          <div class="font-bold text-[11px] mb-2">🛡️ Daily Sales & Activity Audit</div>
+          <div id="audit-list" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Low Stock Alerts & Supplier Reorder Dashboard -->
+      <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="font-black text-sm">🚚 Daily Stock Audit & Supplier Reorder Center</h3>
+            <p class="text-[11px] text-slate-500">Items at or below 5 units are highlighted in red with one-click WhatsApp supplier reorder.</p>
+          </div>
+          <input id="inp-admin-stock-search" type="text" oninput="renderAdminStockAudit()" placeholder="Search goods / supplier..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs outline-none">
+        </div>
+        <div class="overflow-x-auto max-h-64">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase text-slate-400">
+                <th class="py-2 pr-3">Item / SKU</th>
+                <th class="py-2 pr-3">Category</th>
+                <th class="py-2 pr-3">Stock</th>
+                <th class="py-2 pr-3">Supplier</th>
+                <th class="py-2 pr-3">Status</th>
+                <th class="py-2 text-right">Reorder</th>
+              </tr>
+            </thead>
+            <tbody id="admin-stock-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- ADD ITEM / CUSTOMER / SUPPLIER MODAL -->
+  <!-- MORNING CASH DRAWER MODAL (NOTES & COINS) -->
+  <div id="modal-cash-drawer" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <div>
+          <h3 class="font-black text-sm">🪙 Morning Cash Drawer (Notes & Coins)</h3>
+          <p class="text-[11px] text-slate-500">Count opening notes & coins to set float and track change during cash sales.</p>
+        </div>
+        <button type="button" onclick="document.getElementById('modal-cash-drawer').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="font-black text-[11px] uppercase text-emerald-600 mb-1">Currency Notes</div>
+          <div id="drawer-notes-rows" class="space-y-1.5"></div>
+        </div>
+        <div class="space-y-1.5 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="font-black text-[11px] uppercase text-indigo-600 mb-1">Coins</div>
+          <div id="drawer-coins-rows" class="space-y-1.5"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
+        <span class="font-extrabold">Total Opening Cash Float:</span>
+        <span id="drawer-computed-total" class="text-base font-black font-mono text-emerald-600">₹0.00</span>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="document.getElementById('modal-cash-drawer').classList.add('hidden')" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Close</button>
+        <button type="button" onclick="saveMorningCashDrawer()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">Save Opening Drawer →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK CSV UPLOAD MODAL -->
+  <div id="modal-csv-upload" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="font-black text-sm">📥 Bulk CSV Goods Upload (Excel Export)</h3>
+        <button type="button" onclick="document.getElementById('modal-csv-upload').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <p class="text-slate-500">Upload a <strong>.csv</strong> file (saved from Excel) with columns: <code class="font-mono">name,category,rate,stock,unit,supplier</code>.</p>
+      <div class="flex items-center justify-between gap-2">
+        <input id="inp-csv-file" type="file" accept=".csv,text/csv" class="text-xs flex-1">
+        <button type="button" onclick="downloadSampleCsvTemplate()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold whitespace-nowrap">Sample CSV</button>
+      </div>
+      <div id="csv-preview-status" class="text-[11px] font-mono text-emerald-600"></div>
+      <button type="button" onclick="importBulkCsvFile()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black">Import Goods into Catalog</button>
+    </div>
+  </div>
+
+  <!-- QUICK STOCK / PRICE MODAL WITH FAST MULTI-KEYWORD SEARCH -->
+  <div id="modal-quick-stock" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="font-black text-sm">⚡ Fast Stock & Price Update</h3>
+        <button type="button" onclick="document.getElementById('modal-quick-stock').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <div>
+        <label class="text-[10px] font-bold uppercase text-indigo-500 block mb-1">Type Keywords to Filter Goods</label>
+        <input id="qs-keyword-search" type="text" oninput="filterQuickStockOptions()" placeholder="e.g. atta grain or oil 145..." class="w-full rounded-xl border border-indigo-400/50 bg-slate-50 dark:bg-slate-950 p-2 font-semibold outline-none">
+      </div>
+      <div>
+        <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Select Matching Item</label>
+        <select id="qs-item-select" onchange="syncQuickStockInputs()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-bold outline-none"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">New Rate (₹)</label>
+          <input id="qs-rate" type="number" step="any" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono font-bold outline-none">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Stock Qty (or +Add)</label>
+          <input id="qs-stock" type="number" min="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono font-bold outline-none">
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="saveQuickStockUpdate(false)" class="w-1/2 py-2.5 rounded-xl bg-slate-700 text-white font-black">Set Exact Stock</button>
+        <button type="button" onclick="saveQuickStockUpdate(true)" class="w-1/2 py-2.5 rounded-xl bg-emerald-600 text-white font-black">+ Add to Stock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ITEM / CUSTOMER / SUPPLIER MODAL (WITH KEYWORD MATCH HINT) -->
   <div id="modal-add-item" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
       <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
@@ -299,7 +558,8 @@
       </div>
       <div>
         <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Title / Plan / Service Name *</label>
-        <input id="m-name" type="text" placeholder="Enter name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-bold outline-none">
+        <input id="m-name" type="text" oninput="renderAddModalKeywordMatches()" placeholder="Type goods name (matches each keyword)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-bold outline-none">
+        <div id="m-keyword-matches" class="mt-1 flex flex-wrap gap-1 max-h-16 overflow-y-auto"></div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
@@ -370,9 +630,9 @@
       </div>
       <ul class="space-y-1.5 text-slate-600 dark:text-slate-300">
         <li>• <strong>Server-Gated Auth & 2FA:</strong> Turnstile + PBKDF2 PINs/passwords + Resend 8-digit OTPs.</li>
-        <li>• <strong>Full Preset Catalogs:</strong> 500 FMCG, 250 Sweets, 400 Hardware/Sanitary/Paints, plus Custom Store.</li>
-        <li>• <strong>Zero-Floor Stock & Reorders:</strong> Never sells below 0; highlights low stock in red.</li>
-        <li>• <strong>Tally & Bill Cancellation:</strong> Reverses stock/totals on cancel and exports clean Tally CSV.</li>
+        <li>• <strong>Selective Starter Goods:</strong> Choose only the items you need so your store stays lightweight.</li>
+        <li>• <strong>Cash Drawer, GST & Khata:</strong> Morning notes/coins drawer, CGST/SGST + discount, Cash/UPI/Card/Khata.</li>
+        <li>• <strong>Audit, Charts, CSV & Tally:</strong> Daily sales audit, supplier WhatsApp reorders, PDF audit & CA Tally CSV.</li>
       </ul>
     </div>
   </div>
@@ -406,7 +666,9 @@
       custom: ['General', 'Membership / Service']
     };
 
-    // Build 500 FMCG, 250 Sweets, and 400 Hardware/Sanitary/Paints items
+    const NOTE_DENOMS = [500, 200, 100, 50, 20, 10];
+    const COIN_DENOMS = [10, 5, 2, 1];
+
     const PRESET_CATALOGS = (() => {
       const fmcg = [];
       const fBase = [
@@ -449,12 +711,10 @@
       return { fmcg, sweets, hardware_paint: hwPaint, custom: [] };
     })();
 
-    // Future-ready SSE / live-sync hook (disabled until enabled)
     const LiveSyncBus = {
       enabled: false,
       start() {
         if (!this.enabled || !storeGstin) return;
-        // Reserved for future SSE / polling stream
       }
     };
 
@@ -466,13 +726,17 @@
     let storeGstin = '';
     let activeCat = 'All';
     let items = [];
+    let selectedSetupIds = new Set();
     let cart = [];
     let bills = [];
     let audits = [];
+    let drawerState = { openingFloat: 0, notes: {}, coins: {}, date: '' };
+    let storeSettings = { khataEnabled: true, defaultGstPct: 0, defaultDiscountPct: 0 };
     let isAdmin = false;
     let isSubmitting = false;
     let capA = 4, capB = 6;
     let revChart = null;
+    let volChart = null;
     let circuitFailures = 0;
     let circuitOpenUntil = 0;
 
@@ -485,6 +749,14 @@
 
     function esc(v) {
       return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Fast multi-keyword matcher: every non-empty space-separated token must appear somewhere in hay
+    function matchesAllKeywords(haystack, query) {
+      const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (!tokens.length) return true;
+      const hay = String(haystack || '').toLowerCase();
+      return tokens.every(tok => hay.includes(tok));
     }
 
     async function resilientFetch(url, options = {}, retries = 2) {
@@ -618,6 +890,7 @@
       document.documentElement.classList.toggle('dark', next);
       document.body.classList.toggle('dark', next);
       document.getElementById('theme-icon').textContent = next ? '☀️' : '🌙';
+      if (isAdmin) drawChart();
     }
 
     function switchToRegistration() {
@@ -708,10 +981,15 @@
           })
         });
         const data = await res.json();
-        if (!res.ok) { err.textContent = data.error || 'Could not dispatch OTP.'; return; }
+        if (!res.ok) {
+          if (window.turnstile) window.turnstile.reset();
+          err.textContent = data.error || 'Could not dispatch OTP.';
+          return;
+        }
         document.getElementById('lbl-otp-email').textContent = pendingData.email;
         setStep(4);
       } catch (e) {
+        if (window.turnstile) window.turnstile.reset();
         err.textContent = e.message || 'Network error sending OTP.';
       }
     }
@@ -741,19 +1019,66 @@
         localStorage.setItem('storepos_last_store', JSON.stringify({
           gstin: storeGstin,
           shopName: pendingData.shopName,
+          email: pendingData.email,
           waPhone: pendingData.waPhone,
           vertical: selectedVertical,
           customVerticalName: pendingData.customVerticalName || '',
           customCats: VERTICAL_CATS.custom,
           customMode
         }));
-        seedDefaultItems();
+        prepareSelectiveSetupPicker();
         document.getElementById('view-auth').classList.add('hidden');
         document.getElementById('view-plans').classList.remove('hidden');
+        renderSetupPicker();
         renderPlanCards();
       } catch (e) {
         err.textContent = e.message || 'Verification failed.';
       }
+    }
+
+    // Selective item choice during store setup so catalog stays lightweight
+    function prepareSelectiveSetupPicker() {
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
+      selectedSetupIds = new Set(pool.slice(0, 6).map(x => x.id));
+    }
+
+    function renderSetupPicker() {
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
+      const q = (document.getElementById('inp-setup-search')?.value || '').trim();
+      const filtered = pool.filter(p => matchesAllKeywords(`${p.name} ${p.cat} ${p.supplier}`, q));
+      document.getElementById('setup-selected-count').textContent = String(selectedSetupIds.size);
+
+      if (!filtered.length) {
+        document.getElementById('setup-picker-list').innerHTML = `<div class="col-span-full text-slate-400 py-3 text-center">No preset items match. You can add custom items after launch.</div>`;
+        return;
+      }
+
+      document.getElementById('setup-picker-list').innerHTML = filtered.slice(0, 45).map(p => {
+        const checked = selectedSetupIds.has(p.id);
+        return `
+          <label class="flex items-center justify-between gap-2 p-2 rounded-xl border ${checked ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'} cursor-pointer">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSetupItem('${esc(p.id)}', this.checked)" class="w-4 h-4 accent-emerald-600">
+              <span class="truncate font-bold">${esc(p.name)}</span>
+            </span>
+            <span class="font-mono text-[11px] text-emerald-600 shrink-0">₹${p.rate}</span>
+          </label>`;
+      }).join('');
+    }
+
+    function toggleSetupItem(id, checked) {
+      if (checked) selectedSetupIds.add(id);
+      else selectedSetupIds.delete(id);
+      document.getElementById('setup-selected-count').textContent = String(selectedSetupIds.size);
+    }
+
+    function toggleAllSetupPicker(selectVisible) {
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
+      const q = (document.getElementById('inp-setup-search')?.value || '').trim();
+      const filtered = pool.filter(p => matchesAllKeywords(`${p.name} ${p.cat} ${p.supplier}`, q));
+      if (selectVisible) filtered.slice(0, 45).forEach(p => selectedSetupIds.add(p.id));
+      else selectedSetupIds.clear();
+      renderSetupPicker();
     }
 
     function renderPlanCards() {
@@ -807,14 +1132,18 @@
       if (!isAdmin) return alert('Only Admin Mode can view or change subscription plans.');
       document.getElementById('view-main').classList.add('hidden');
       document.getElementById('view-plans').classList.remove('hidden');
+      prepareSelectiveSetupPicker();
+      renderSetupPicker();
       renderPlanCards();
     }
 
     function activatePlanAndLaunch() {
       localStorage.setItem(`storepos_active_plan_${storeGstin}`, selectedPlan);
+      seedSelectedItems();
       const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
       document.getElementById('view-plans').classList.add('hidden');
       enterApp(meta.shopName || 'StorePOS', selectedVertical === 'custom' ? (meta.customVerticalName || 'Custom Store') : selectedVertical, 'Owner');
+      openCashDrawerModal();
     }
 
     async function submitStaffLogin() {
@@ -832,7 +1161,10 @@
         body: JSON.stringify({ action: 'STAFF_LOGIN', gstin: saved.gstin, staffPin, turnstileToken, fingerprint: fp() })
       });
       const data = await res.json();
-      if (!res.ok) return alert(data.error || 'Staff login failed.');
+      if (!res.ok) {
+        if (window.turnstile) window.turnstile.reset();
+        return alert(data.error || 'Staff login failed.');
+      }
 
       sessionStorage.setItem('storepos_token', data.token);
       storeGstin = saved.gstin;
@@ -842,16 +1174,46 @@
       items = JSON.parse(localStorage.getItem(`storepos_items_${storeGstin}`) || '[]');
       bills = JSON.parse(localStorage.getItem(`storepos_bills_${storeGstin}`) || '[]');
       audits = JSON.parse(localStorage.getItem(`storepos_audits_${storeGstin}`) || '[]');
+      loadStoreState();
       addAudit('STAFF LOGIN', `Opened by ${staffName} at ${new Date().toLocaleTimeString('en-IN')}`);
       enterApp(saved.shopName, selectedVertical === 'custom' ? (saved.customVerticalName || 'Custom Store') : selectedVertical, `Staff: ${staffName}`);
+      openCashDrawerModal();
     }
 
-    function seedDefaultItems() {
-      items = PRESET_CATALOGS[selectedVertical] ? PRESET_CATALOGS[selectedVertical].map(x => ({ ...x })) : [];
+    function seedSelectedItems() {
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
+      items = pool.filter(x => selectedSetupIds.has(x.id)).map(x => ({ ...x }));
       localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
     }
 
+    function loadStoreState() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const savedDrawer = JSON.parse(localStorage.getItem(`storepos_drawer_${storeGstin}`) || 'null');
+      drawerState = savedDrawer && savedDrawer.date === todayKey
+        ? savedDrawer
+        : { openingFloat: 0, notes: {}, coins: {}, date: todayKey };
+
+      const savedSettings = JSON.parse(localStorage.getItem(`storepos_settings_${storeGstin}`) || 'null');
+      storeSettings = {
+        khataEnabled: savedSettings?.khataEnabled !== false,
+        defaultGstPct: Number(savedSettings?.defaultGstPct || 0),
+        defaultDiscountPct: Number(savedSettings?.defaultDiscountPct || 0)
+      };
+
+      const gstSel = document.getElementById('bill-gst-pct');
+      const discInp = document.getElementById('bill-discount-pct');
+      const adminGst = document.getElementById('admin-default-gst');
+      const adminDisc = document.getElementById('admin-default-discount');
+      if (gstSel) gstSel.value = String(storeSettings.defaultGstPct);
+      if (discInp) discInp.value = String(storeSettings.defaultDiscountPct);
+      if (adminGst) adminGst.value = String(storeSettings.defaultGstPct);
+      if (adminDisc) adminDisc.value = String(storeSettings.defaultDiscountPct);
+      applyKhataUiState();
+      updateDrawerHeaderBadge();
+    }
+
     function enterApp(shopName, vLabel, roleLabel) {
+      loadStoreState();
       document.getElementById('view-auth').classList.add('hidden');
       document.getElementById('view-main').classList.remove('hidden');
       document.getElementById('app-header').classList.remove('hidden');
@@ -866,6 +1228,7 @@
       renderItems();
       renderCart();
       renderAudits();
+      refreshAdminDashboard();
       LiveSyncBus.start();
     }
 
@@ -877,29 +1240,37 @@
     }
 
     function renderItems() {
-      const q = document.getElementById('inp-search').value.trim().toLowerCase();
-      const list = items.filter(i => (activeCat === 'All' || i.cat === activeCat) && (!q || i.name.toLowerCase().includes(q)));
+      const q = document.getElementById('inp-search').value.trim();
+      const list = items.filter(i =>
+        (activeCat === 'All' || i.cat === activeCat) &&
+        matchesAllKeywords(`${i.name} ${i.cat} ${i.id || ''} ${i.supplier || ''}`, q)
+      );
       document.getElementById('items-grid').innerHTML = list.map(i => {
         const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
+        const isLow = !isMember && Number(i.stock || 0) <= 5;
         const subMeta = isMember
           ? `Joined: ${esc(i.joiningDate || '-')} • ${Number(i.durationMonths || 1)} Mo`
           : `${esc(i.supplier || 'Store Stock')} • Stock: ${Number(i.stock || 0)} ${esc(i.unit || 'pc')}`;
         const disabled = !isMember && Number(i.stock || 0) <= 0;
         return `
-          <div class="bg-white dark:bg-slate-900 border ${!isMember && Number(i.stock||0)<=5 ? 'border-rose-500' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+          <div class="bg-white dark:bg-slate-900 border ${isLow ? 'border-rose-500 bg-rose-500/5' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 flex flex-col justify-between gap-2">
             <div>
-              <div class="text-[10px] font-mono text-slate-400">${esc(i.cat)}</div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-mono text-slate-400">${esc(i.cat)}</span>
+                ${isLow ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500 text-white">LOW STOCK</span>` : ''}
+              </div>
               <div class="font-bold text-xs mt-0.5">${esc(i.name)}</div>
-              <div class="text-[11px] text-slate-500 mt-1">${subMeta}</div>
+              <div class="text-[11px] ${isLow ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500'} mt-1">${subMeta}</div>
             </div>
             <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
               <span class="font-mono font-black text-xs text-emerald-600">₹${Number(i.rate).toFixed(2)}</span>
-              <button type="button" ${disabled ? 'disabled' : ''} onclick="addToCart('${i.id}')" class="px-3 py-1 rounded-lg text-xs font-bold ${disabled ? 'bg-slate-400 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${disabled ? '0 Left' : '+ Add'}</button>
+              <button type="button" ${disabled ? 'disabled' : ''} onclick="addToCart('${esc(i.id)}')" class="px-3 py-1 rounded-lg text-xs font-bold ${disabled ? 'bg-slate-400 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${disabled ? '0 Left' : '+ Add'}</button>
             </div>
           </div>`;
       }).join('');
     }
 
+    // Add Entry Modal + Fast Keyword Matching Preview
     function openAddItemModal() {
       const isCustom = selectedVertical === 'custom';
       const isMember = isCustom && customMode === 'customer_membership';
@@ -907,7 +1278,19 @@
       document.getElementById('m-cat').innerHTML = (VERTICAL_CATS[selectedVertical] || ['General']).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       document.getElementById('custom-customer-fields').classList.toggle('hidden', !isMember);
       document.getElementById('standard-supplier-fields').classList.toggle('hidden', isMember);
+      renderAddModalKeywordMatches();
       document.getElementById('modal-add-item').classList.remove('hidden');
+    }
+
+    function renderAddModalKeywordMatches() {
+      const q = (document.getElementById('m-name')?.value || '').trim();
+      const box = document.getElementById('m-keyword-matches');
+      if (!box) return;
+      if (!q) { box.innerHTML = ''; return; }
+      const matches = items.filter(i => matchesAllKeywords(`${i.name} ${i.cat} ${i.supplier || ''}`, q)).slice(0, 6);
+      box.innerHTML = matches.length
+        ? matches.map(m => `<span class="px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold">${esc(m.name)} (Stock: ${Number(m.stock || 0)})</span>`).join('')
+        : `<span class="text-[10px] text-slate-400">New item name — no existing match</span>`;
     }
 
     function saveNewEntry() {
@@ -916,7 +1299,7 @@
       const rate = Number(document.getElementById('m-rate').value);
       if (!name || !Number.isFinite(rate) || rate <= 0) return alert('Enter valid name and rate.');
 
-      const entry = { id: String(Date.now()), name, cat, rate, unit: 'pc', stock: 20, supplier: 'Direct' };
+      const entry = { id: `ITM-${Date.now()}`, name, cat, rate, unit: 'pc', stock: 20, supplier: 'Direct' };
       if (selectedVertical === 'custom' && customMode === 'customer_membership') {
         entry.joiningDate = document.getElementById('m-joining-date').value;
         entry.durationMonths = Math.max(1, Number(document.getElementById('m-duration-months').value) || 1);
@@ -932,6 +1315,53 @@
       document.getElementById('m-name').value = '';
       document.getElementById('m-rate').value = '';
       renderItems();
+      refreshAdminDashboard();
+    }
+
+    // Quick Stock / Price Modal with multi-keyword search
+    function openQuickStockModal() {
+      document.getElementById('qs-keyword-search').value = '';
+      filterQuickStockOptions();
+      document.getElementById('modal-quick-stock').classList.remove('hidden');
+      document.getElementById('qs-keyword-search').focus();
+    }
+
+    function filterQuickStockOptions() {
+      const q = document.getElementById('qs-keyword-search').value.trim();
+      const list = items.filter(i => matchesAllKeywords(`${i.name} ${i.cat} ${i.id || ''} ${i.supplier || ''}`, q));
+      const sel = document.getElementById('qs-item-select');
+      sel.innerHTML = list.length
+        ? list.map(i => `<option value="${esc(i.id)}">${esc(i.name)} • Stock: ${Number(i.stock || 0)} • ₹${Number(i.rate).toFixed(2)}</option>`).join('')
+        : `<option value="">No matching items</option>`;
+      syncQuickStockInputs();
+    }
+
+    function syncQuickStockInputs() {
+      const id = document.getElementById('qs-item-select').value;
+      const p = items.find(x => x.id === id);
+      if (p) {
+        document.getElementById('qs-rate').value = Number(p.rate);
+        document.getElementById('qs-stock').value = Number(p.stock || 0);
+      } else {
+        document.getElementById('qs-rate').value = '';
+        document.getElementById('qs-stock').value = '';
+      }
+    }
+
+    function saveQuickStockUpdate(addMode) {
+      const id = document.getElementById('qs-item-select').value;
+      const p = items.find(x => x.id === id);
+      if (!p) return alert('Select an item first.');
+      const nextRate = Number(document.getElementById('qs-rate').value);
+      const enteredStock = Math.max(0, Number(document.getElementById('qs-stock').value) || 0);
+      if (Number.isFinite(nextRate) && nextRate > 0) p.rate = nextRate;
+      p.stock = addMode ? Math.max(0, Number(p.stock || 0) + enteredStock) : enteredStock;
+
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+      addAudit('STOCK UPDATE', `${p.name} → Stock: ${p.stock}, Rate: ₹${Number(p.rate).toFixed(2)}`);
+      document.getElementById('modal-quick-stock').classList.add('hidden');
+      renderItems();
+      refreshAdminDashboard();
     }
 
     function addToCart(id) {
@@ -946,27 +1376,71 @@
       renderCart();
     }
 
+    function computeBillBreakdown() {
+      const subtotal = cart.reduce((s, c) => s + Number(c.rate || 0) * Number(c.qty || 0), 0);
+      const discPct = Math.min(100, Math.max(0, Number(document.getElementById('bill-discount-pct')?.value || 0)));
+      const gstPct = Math.min(100, Math.max(0, Number(document.getElementById('bill-gst-pct')?.value || 0)));
+      const discountAmt = Number(((subtotal * discPct) / 100).toFixed(2));
+      const taxableAmt = Math.max(0, Number((subtotal - discountAmt).toFixed(2)));
+      const gstAmt = Number(((taxableAmt * gstPct) / 100).toFixed(2));
+      const cgstAmt = Number((gstAmt / 2).toFixed(2));
+      const sgstAmt = Number((gstAmt - cgstAmt).toFixed(2));
+      const grandTotal = Number((taxableAmt + gstAmt).toFixed(2));
+      const cashGiven = Math.max(0, Number(document.getElementById('bill-cash-given')?.value || 0));
+      const changeReturn = cashGiven > 0 ? Math.max(0, Number((cashGiven - grandTotal).toFixed(2))) : 0;
+      return { subtotal, discPct, discountAmt, taxableAmt, gstPct, gstAmt, cgstAmt, sgstAmt, grandTotal, cashGiven, changeReturn };
+    }
+
     function renderCart() {
-      const total = cart.reduce((s, c) => s + c.rate * c.qty, 0);
-      document.getElementById('cart-total').textContent = `₹${total.toFixed(2)}`;
+      const b = computeBillBreakdown();
+      document.getElementById('cart-subtotal').textContent = `₹${b.subtotal.toFixed(2)}`;
+      document.getElementById('cart-discount-amt').textContent = `-₹${b.discountAmt.toFixed(2)}`;
+      document.getElementById('cart-gst-amt').textContent = `+₹${b.gstAmt.toFixed(2)}`;
+      document.getElementById('cart-total').textContent = `₹${b.grandTotal.toFixed(2)}`;
+      document.getElementById('bill-change-return').textContent = `₹${b.changeReturn.toFixed(2)}`;
+
       document.getElementById('cart-list').innerHTML = cart.length ? cart.map((c, i) => `
         <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-950 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
           <div><div class="font-bold">${esc(c.name)}</div><div class="text-[10px] text-slate-400">₹${c.rate} × ${c.qty}</div></div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="cart[${i}].qty>1?cart[${i}].qty--:cart.splice(${i},1);renderCart();" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">-</button>
-            <button type="button" onclick="addToCart('${c.id}')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">+</button>
+            <button type="button" onclick="addToCart('${esc(c.id)}')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">+</button>
           </div>
         </div>`).join('') : '<div class="text-center py-6 text-slate-400">No items in bill</div>';
     }
 
     async function checkoutSale(mode) {
       if (isSubmitting || !cart.length) return;
+      if (mode === 'KHATA' && !storeSettings.khataEnabled) {
+        return alert('Khata / Credit Billing is turned OFF in Admin settings.');
+      }
       isSubmitting = true;
       try {
-        const numericTotal = cart.reduce((s, c) => s + c.rate * c.qty, 0);
+        const calc = computeBillBreakdown();
+        const numericTotal = calc.grandTotal;
         const invNo = `INV-${Date.now().toString().slice(-6)}`;
         const eventId = `EVT-${storeGstin}-${Date.now()}`;
-        const record = { invoiceNo: invNo, paymentMode: mode, status: 'ACTIVE', total: `₹${numericTotal.toFixed(2)}`, numericTotal, items: [...cart], date: new Date().toLocaleDateString('en-IN') };
+        const customerName = (document.getElementById('bill-customer-name')?.value || 'Walk-in Customer').trim();
+        const record = {
+          invoiceNo: invNo,
+          customerName,
+          paymentMode: mode,
+          status: 'ACTIVE',
+          total: `₹${numericTotal.toFixed(2)}`,
+          numericTotal,
+          subtotal: calc.subtotal,
+          discountPct: calc.discPct,
+          discountAmt: calc.discountAmt,
+          taxableAmt: calc.taxableAmt,
+          gstPct: calc.gstPct,
+          cgstAmt: calc.cgstAmt,
+          sgstAmt: calc.sgstAmt,
+          gstAmt: calc.gstAmt,
+          cashGiven: calc.cashGiven,
+          changeReturn: calc.changeReturn,
+          items: [...cart],
+          date: new Date().toLocaleDateString('en-IN')
+        };
 
         cart.forEach(c => {
           if (!c.isMember) {
@@ -977,15 +1451,16 @@
         bills.unshift(record);
         localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
         localStorage.setItem(`storepos_bills_${storeGstin}`, JSON.stringify(bills));
-        addAudit('SALE', `${invNo} [${mode}] — ₹${numericTotal.toFixed(2)}`);
+        addAudit('SALE', `${invNo} [${mode}] (${customerName}) — ₹${numericTotal.toFixed(2)}${mode === 'CASH' && calc.changeReturn > 0 ? ` | Change: ₹${calc.changeReturn.toFixed(2)}` : ''}`);
 
         await enqueueOrSyncEvent('RECORD_SALE', eventId, record);
 
         printThermal(record);
         cart = [];
+        if (document.getElementById('bill-cash-given')) document.getElementById('bill-cash-given').value = '';
         renderCart();
         renderItems();
-        drawChart();
+        refreshAdminDashboard();
       } finally {
         setTimeout(() => { isSubmitting = false; }, 600);
       }
@@ -996,7 +1471,7 @@
         <div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
           <div>
             <div class="font-mono font-bold">${esc(b.invoiceNo)} • ${esc(b.status)}</div>
-            <div class="text-emerald-600 font-bold">${esc(b.total)} (${esc(b.paymentMode)})</div>
+            <div class="text-emerald-600 font-bold">${esc(b.total)} (${esc(b.paymentMode)} • ${esc(b.customerName || 'Walk-in')})</div>
           </div>
           <div class="flex gap-1.5">
             <button type="button" onclick="printThermal(bills[${i}])" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold">Print</button>
@@ -1024,7 +1499,7 @@
 
       openBillsModal();
       renderItems();
-      drawChart();
+      refreshAdminDashboard();
     }
 
     function printThermal(b) {
@@ -1033,12 +1508,181 @@
         <div style="text-align:center;font-size:9px;">GSTIN: ${esc(storeGstin)}</div>
         <hr style="border-top:1px dashed #000;margin:4px 0;">
         <div>INV: ${esc(b.invoiceNo)} (${esc(b.status)})</div>
+        <div>PARTY: ${esc(b.customerName || 'Walk-in')}</div>
         <div>MODE: ${esc(b.paymentMode)} • ${esc(b.date)}</div>
         <hr style="border-top:1px dashed #000;margin:4px 0;">
         ${b.items.map(i => `<div>${esc(i.name)} x${i.qty} = ₹${(i.rate*i.qty).toFixed(2)}</div>`).join('')}
         <hr style="border-top:1px dashed #000;margin:4px 0;">
-        <div style="font-weight:bold;">TOTAL: ${esc(b.total)}</div>`;
+        ${Number(b.discountAmt || 0) > 0 ? `<div>DISC: -₹${Number(b.discountAmt).toFixed(2)}</div>` : ''}
+        ${Number(b.gstAmt || 0) > 0 ? `<div>CGST+SGST (${b.gstPct}%): +₹${Number(b.gstAmt).toFixed(2)}</div>` : ''}
+        <div style="font-weight:bold;">TOTAL: ${esc(b.total)}</div>
+        ${b.paymentMode === 'CASH' && Number(b.cashGiven || 0) > 0 ? `<div>CASH: ₹${Number(b.cashGiven).toFixed(2)} | CHG: ₹${Number(b.changeReturn || 0).toFixed(2)}</div>` : ''}`;
       window.print();
+    }
+
+    // Morning Cash Drawer (Notes & Coins)
+    function openCashDrawerModal() {
+      const notesBox = document.getElementById('drawer-notes-rows');
+      const coinsBox = document.getElementById('drawer-coins-rows');
+      notesBox.innerHTML = NOTE_DENOMS.map(d => {
+        const cnt = Number(drawerState.notes?.[d] || 0);
+        return `<div class="flex items-center justify-between gap-2">
+          <span class="font-mono font-bold">₹${d} Note</span>
+          <input type="number" min="0" data-denom-type="notes" data-denom="${d}" value="${cnt}" oninput="recalcDrawerModalTotal()" class="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right font-mono">
+        </div>`;
+      }).join('');
+      coinsBox.innerHTML = COIN_DENOMS.map(d => {
+        const cnt = Number(drawerState.coins?.[d] || 0);
+        return `<div class="flex items-center justify-between gap-2">
+          <span class="font-mono font-bold">₹${d} Coin</span>
+          <input type="number" min="0" data-denom-type="coins" data-denom="${d}" value="${cnt}" oninput="recalcDrawerModalTotal()" class="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right font-mono">
+        </div>`;
+      }).join('');
+      recalcDrawerModalTotal();
+      document.getElementById('modal-cash-drawer').classList.remove('hidden');
+    }
+
+    function recalcDrawerModalTotal() {
+      let sum = 0;
+      document.querySelectorAll('#modal-cash-drawer input[data-denom]').forEach(inp => {
+        const denom = Number(inp.dataset.denom || 0);
+        const count = Math.max(0, Number(inp.value || 0));
+        sum += denom * count;
+      });
+      document.getElementById('drawer-computed-total').textContent = `₹${sum.toFixed(2)}`;
+      return sum;
+    }
+
+    function saveMorningCashDrawer() {
+      const notes = {};
+      const coins = {};
+      document.querySelectorAll('#modal-cash-drawer input[data-denom]').forEach(inp => {
+        const type = inp.dataset.denomType;
+        const denom = Number(inp.dataset.denom);
+        const count = Math.max(0, Math.floor(Number(inp.value || 0)));
+        if (type === 'notes') notes[denom] = count;
+        else coins[denom] = count;
+      });
+      const total = recalcDrawerModalTotal();
+      drawerState = { openingFloat: total, notes, coins, date: new Date().toISOString().slice(0, 10) };
+      localStorage.setItem(`storepos_drawer_${storeGstin}`, JSON.stringify(drawerState));
+      updateDrawerHeaderBadge();
+      addAudit('CASH DRAWER', `Morning opening float set to ₹${total.toFixed(2)}`);
+      document.getElementById('modal-cash-drawer').classList.add('hidden');
+      refreshAdminDashboard();
+    }
+
+    function updateDrawerHeaderBadge() {
+      const el = document.getElementById('hdr-drawer-float');
+      if (el) el.textContent = `₹${Number(drawerState.openingFloat || 0).toFixed(0)}`;
+    }
+
+    // Khata toggle + GST / Discount defaults
+    function toggleKhataSetting(enabled) {
+      storeSettings.khataEnabled = Boolean(enabled);
+      localStorage.setItem(`storepos_settings_${storeGstin}`, JSON.stringify(storeSettings));
+      applyKhataUiState();
+      addAudit('SETTINGS', `Khata / Credit Billing ${storeSettings.khataEnabled ? 'ENABLED' : 'DISABLED'}`);
+    }
+
+    function applyKhataUiState() {
+      const btn = document.getElementById('btn-khata-checkout');
+      const chk = document.getElementById('chk-khata-enabled');
+      const lbl = document.getElementById('lbl-khata-status');
+      if (btn) btn.classList.toggle('hidden', !storeSettings.khataEnabled);
+      if (chk) chk.checked = storeSettings.khataEnabled;
+      if (lbl) {
+        lbl.textContent = storeSettings.khataEnabled ? 'ON' : 'OFF';
+        lbl.className = storeSettings.khataEnabled ? 'ml-2 font-bold text-emerald-600' : 'ml-2 font-bold text-rose-500';
+      }
+    }
+
+    function applyAdminTaxDiscountDefaults() {
+      storeSettings.defaultGstPct = Number(document.getElementById('admin-default-gst')?.value || 0);
+      storeSettings.defaultDiscountPct = Math.min(100, Math.max(0, Number(document.getElementById('admin-default-discount')?.value || 0)));
+      localStorage.setItem(`storepos_settings_${storeGstin}`, JSON.stringify(storeSettings));
+      if (document.getElementById('bill-gst-pct')) document.getElementById('bill-gst-pct').value = String(storeSettings.defaultGstPct);
+      if (document.getElementById('bill-discount-pct')) document.getElementById('bill-discount-pct').value = String(storeSettings.defaultDiscountPct);
+      renderCart();
+      addAudit('TAX / DISC', `Default GST ${storeSettings.defaultGstPct}% & Discount ${storeSettings.defaultDiscountPct}%`);
+    }
+
+    // Bulk CSV Upload (Excel compatible)
+    function openCsvUploadModal() {
+      document.getElementById('csv-preview-status').textContent = '';
+      document.getElementById('modal-csv-upload').classList.remove('hidden');
+    }
+
+    function downloadSampleCsvTemplate() {
+      const sample = [
+        'name,category,rate,stock,unit,supplier',
+        'Basmati Rice 5kg,Groceries,480,25,pack,Grain Depot',
+        'Paneer Malai 500g,Groceries,190,4,pack,Dairy Hub'
+      ].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' }));
+      a.download = 'StorePOS_Bulk_Goods_Template.csv';
+      a.click();
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQuotes = !inQuotes; continue; }
+        if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; continue; }
+        cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    async function importBulkCsvFile() {
+      const fileInput = document.getElementById('inp-csv-file');
+      const file = fileInput?.files?.[0];
+      if (!file) return alert('Choose a .csv file first.');
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return alert('CSV file has no data rows.');
+
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+      const idxName = headers.indexOf('name');
+      const idxCat = headers.indexOf('category');
+      const idxRate = headers.indexOf('rate');
+      const idxStock = headers.indexOf('stock');
+      const idxUnit = headers.indexOf('unit');
+      const idxSupp = headers.indexOf('supplier');
+
+      if (idxName === -1 || idxRate === -1) {
+        return alert('CSV must include at least "name" and "rate" columns.');
+      }
+
+      const defaultCat = (VERTICAL_CATS[selectedVertical] || ['General'])[0];
+      let added = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        const name = cols[idxName];
+        const rate = Number(cols[idxRate]);
+        if (!name || !Number.isFinite(rate) || rate <= 0) continue;
+        items.unshift({
+          id: `CSV-${Date.now()}-${i}`,
+          name,
+          cat: (idxCat >= 0 && cols[idxCat]) ? cols[idxCat] : defaultCat,
+          rate,
+          stock: idxStock >= 0 ? Math.max(0, Number(cols[idxStock]) || 0) : 10,
+          unit: (idxUnit >= 0 && cols[idxUnit]) ? cols[idxUnit] : 'pc',
+          supplier: (idxSupp >= 0 && cols[idxSupp]) ? cols[idxSupp] : 'CSV Supplier'
+        });
+        added += 1;
+      }
+
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+      document.getElementById('csv-preview-status').textContent = `Imported ${added} items successfully.`;
+      addAudit('BULK CSV', `Imported ${added} items from ${file.name}`);
+      renderItems();
+      refreshAdminDashboard();
     }
 
     function toggleAdminMode() {
@@ -1066,7 +1710,7 @@
       document.getElementById('modal-admin-pin').classList.add('hidden');
       document.getElementById('admin-panel').classList.remove('hidden');
       document.getElementById('admin-btn-text').textContent = '🔓 Admin Active';
-      drawChart();
+      refreshAdminDashboard();
     }
 
     function addAudit(type, msg) {
@@ -1076,38 +1720,224 @@
     }
 
     function renderAudits() {
-      document.getElementById('audit-list').innerHTML = audits.map(a =>
-        `<div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"><strong>${esc(a.type)}</strong> • <span class="text-slate-400">${esc(a.at)}</span><div>${esc(a.msg)}</div></div>`
-      ).join('');
+      document.getElementById('audit-list').innerHTML = audits.length ? audits.map(a =>
+        `<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><strong>${esc(a.type)}</strong> • <span class="text-slate-400">${esc(a.at)}</span><div>${esc(a.msg)}</div></div>`
+      ).join('') : '<div class="text-slate-400">No audit entries yet.</div>';
+    }
+
+    function computePaymentTotals() {
+      const totals = { CASH: 0, UPI: 0, CARD: 0, KHATA: 0 };
+      bills.filter(b => b.status !== 'CANCELLED').forEach(b => {
+        const m = String(b.paymentMode || 'CASH').toUpperCase();
+        const amt = Number(b.numericTotal || 0);
+        if (m === 'UPI') totals.UPI += amt;
+        else if (m === 'CARD') totals.CARD += amt;
+        else if (m === 'KHATA') totals.KHATA += amt;
+        else totals.CASH += amt;
+      });
+      return totals;
+    }
+
+    function refreshAdminDashboard() {
+      const activeBills = bills.filter(b => b.status !== 'CANCELLED');
+      const totalRev = activeBills.reduce((s, b) => s + Number(b.numericTotal || 0), 0);
+      const unitsSold = activeBills.reduce((s, b) => s + (b.items || []).reduce((qs, it) => qs + Number(it.qty || 0), 0), 0);
+      const pay = computePaymentTotals();
+      const openingFloat = Number(drawerState.openingFloat || 0);
+      const liveCashInHand = openingFloat + pay.CASH;
+      const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
+      const lowStockCount = isMember ? 0 : items.filter(i => Number(i.stock || 0) <= 5).length;
+
+      if (document.getElementById('kpi-total-rev')) document.getElementById('kpi-total-rev').textContent = `₹${totalRev.toFixed(2)}`;
+      if (document.getElementById('kpi-cash-hand')) document.getElementById('kpi-cash-hand').textContent = `₹${liveCashInHand.toFixed(2)}`;
+      if (document.getElementById('kpi-opening-float')) document.getElementById('kpi-opening-float').textContent = `₹${openingFloat.toFixed(2)}`;
+      if (document.getElementById('kpi-units-sold')) document.getElementById('kpi-units-sold').textContent = String(unitsSold);
+      if (document.getElementById('kpi-sku-count')) document.getElementById('kpi-sku-count').textContent = String(items.length);
+      if (document.getElementById('kpi-low-stock')) document.getElementById('kpi-low-stock').textContent = `${lowStockCount} items`;
+
+      if (document.getElementById('pay-sum-cash')) document.getElementById('pay-sum-cash').textContent = `₹${pay.CASH.toFixed(2)}`;
+      if (document.getElementById('pay-sum-upi')) document.getElementById('pay-sum-upi').textContent = `₹${pay.UPI.toFixed(2)}`;
+      if (document.getElementById('pay-sum-card')) document.getElementById('pay-sum-card').textContent = `₹${pay.CARD.toFixed(2)}`;
+      if (document.getElementById('pay-sum-khata')) document.getElementById('pay-sum-khata').textContent = `₹${pay.KHATA.toFixed(2)}`;
+
+      renderAdminStockAudit();
+      drawChart();
+    }
+
+    function renderAdminStockAudit() {
+      const tbody = document.getElementById('admin-stock-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('inp-admin-stock-search')?.value || '').trim();
+      const shopName = document.getElementById('hdr-shop-name')?.textContent || 'StorePOS';
+      const list = items.filter(i => matchesAllKeywords(`${i.name} ${i.cat} ${i.supplier || ''}`, q));
+
+      tbody.innerHTML = list.slice(0, 40).map(i => {
+        const stock = Number(i.stock || 0);
+        const isLow = stock <= 5;
+        const reorderQty = Math.max(10, 25 - stock);
+        const waMsg = encodeURIComponent(
+          `Hello ${i.supplier || 'Supplier'}, reorder alert from ${shopName} (GSTIN: ${storeGstin}): Need ${reorderQty} ${i.unit || 'pc'} of "${i.name}" (Current Stock: ${stock}).`
+        );
+        return `
+          <tr class="${isLow ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold' : ''}">
+            <td class="py-2 pr-3">${esc(i.name)}</td>
+            <td class="py-2 pr-3">${esc(i.cat)}</td>
+            <td class="py-2 pr-3 font-mono">${stock} ${esc(i.unit || 'pc')}</td>
+            <td class="py-2 pr-3">${esc(i.supplier || 'Direct')}</td>
+            <td class="py-2 pr-3">${isLow ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">LOW STOCK</span>' : '<span class="text-emerald-600 font-bold">Healthy</span>'}</td>
+            <td class="py-2 text-right">
+              <a href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black">WhatsApp Reorder</a>
+            </td>
+          </tr>`;
+      }).join('') || `<tr><td colspan="6" class="py-4 text-center text-slate-400">No items found.</td></tr>`;
     }
 
     function drawChart() {
-      const ctx = document.getElementById('rev-chart');
-      if (!ctx) return;
+      const revCtx = document.getElementById('rev-chart');
+      const volCtx = document.getElementById('vol-chart');
+      if (!revCtx || !volCtx) return;
       if (revChart) revChart.destroy();
-      const activeSum = bills.filter(b => b.status !== 'CANCELLED').reduce((s, b) => s + Number(b.numericTotal || 0), 0);
-      revChart = new Chart(ctx, {
+      if (volChart) volChart.destroy();
+
+      const activeBills = bills.filter(b => b.status !== 'CANCELLED').slice().reverse();
+      const labels = activeBills.length ? activeBills.map(b => b.invoiceNo) : ['Start'];
+      const values = activeBills.length ? activeBills.map(b => Number(b.numericTotal || 0)) : [0];
+
+      revChart = new Chart(revCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{ label: 'Invoice Total (₹)', data: values, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.15)', fill: true, tension: 0.3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      const pay = computePaymentTotals();
+      volChart = new Chart(volCtx, {
         type: 'bar',
-        data: { labels: ['Net Active Sales'], datasets: [{ label: 'Revenue (₹)', data: [activeSum], backgroundColor: '#10b981' }] },
-        options: { responsive: true, maintainAspectRatio: false }
+        data: {
+          labels: ['Cash', 'UPI', 'Card', 'Khata'],
+          datasets: [{ label: 'Amount (₹)', data: [pay.CASH, pay.UPI, pay.CARD, pay.KHATA], backgroundColor: ['#10b981', '#4f46e5', '#0284c7', '#d97706'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       });
     }
 
+    // CA-Ready Tally CSV Report with GST/CGST/SGST/Discount/Party/Status details
     function exportTallyCsv() {
-      const rows = [['Voucher', 'Date', 'Mode', 'Status', 'Amount']];
-      bills.forEach(b => rows.push([b.invoiceNo, b.date, b.paymentMode, b.status, b.status === 'CANCELLED' ? 0 : b.numericTotal]));
+      const rows = [[
+        'Voucher No', 'Date', 'Party / Customer', 'Payment Mode', 'Status',
+        'Subtotal', 'Discount %', 'Discount Amt', 'Taxable Value',
+        'GST %', 'CGST Amt', 'SGST Amt', 'Total GST', 'Grand Total'
+      ]];
+      bills.forEach(b => {
+        const isCan = b.status === 'CANCELLED';
+        const sub = isCan ? 0 : Number(b.subtotal ?? b.numericTotal ?? 0);
+        const discPct = isCan ? 0 : Number(b.discountPct || 0);
+        const discAmt = isCan ? 0 : Number(b.discountAmt || 0);
+        const taxable = isCan ? 0 : Number(b.taxableAmt ?? (sub - discAmt));
+        const gstPct = isCan ? 0 : Number(b.gstPct || 0);
+        const cgst = isCan ? 0 : Number(b.cgstAmt || 0);
+        const sgst = isCan ? 0 : Number(b.sgstAmt || 0);
+        const gstTot = isCan ? 0 : Number(b.gstAmt || 0);
+        const grand = isCan ? 0 : Number(b.numericTotal || 0);
+        rows.push([
+          b.invoiceNo, b.date, `"${String(b.customerName || 'Walk-in').replace(/"/g, '""')}"`,
+          b.paymentMode, b.status, sub.toFixed(2), discPct, discAmt.toFixed(2),
+          taxable.toFixed(2), gstPct, cgst.toFixed(2), sgst.toFixed(2), gstTot.toFixed(2), grand.toFixed(2)
+        ]);
+      });
       const csv = rows.map(r => r.join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `Tally_${storeGstin}.csv`;
+      a.download = `CA_Tally_Report_${storeGstin}.csv`;
       a.click();
+      addAudit('TALLY EXPORT', `Exported CA Tally CSV (${bills.length} vouchers)`);
     }
 
-    function cancelSubscriptionWithOtp() {
+    // Printable / Save-as-PDF Daily Audit Report
+    function downloadAuditPdf() {
+      const pay = computePaymentTotals();
+      const activeBills = bills.filter(b => b.status !== 'CANCELLED');
+      const totalRev = activeBills.reduce((s, b) => s + Number(b.numericTotal || 0), 0);
+      const lowItems = items.filter(i => Number(i.stock || 0) <= 5);
+      const shopName = document.getElementById('hdr-shop-name')?.textContent || 'StorePOS';
+
+      const w = window.open('', '_blank', 'width=820,height=700');
+      if (!w) return alert('Allow pop-ups to download/print the Audit PDF.');
+      w.document.write(`
+        <html><head><title>Audit Report - ${esc(storeGstin)}</title>
+        <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}</style>
+        </head><body>
+        <h2>${esc(shopName)} — Daily Sales & Stock Audit</h2>
+        <p><strong>GSTIN:</strong> ${esc(storeGstin)} | <strong>Date:</strong> ${new Date().toLocaleDateString('en-IN')}</p>
+        <p><strong>Opening Float:</strong> ₹${Number(drawerState.openingFloat || 0).toFixed(2)} | <strong>Total Revenue:</strong> ₹${totalRev.toFixed(2)} | <strong>Live Cash in Hand:</strong> ₹${(Number(drawerState.openingFloat || 0) + pay.CASH).toFixed(2)}</p>
+        <p><strong>Cash:</strong> ₹${pay.CASH.toFixed(2)} | <strong>UPI:</strong> ₹${pay.UPI.toFixed(2)} | <strong>Card:</strong> ₹${pay.CARD.toFixed(2)} | <strong>Khata:</strong> ₹${pay.KHATA.toFixed(2)}</p>
+        <h3>Low Stock Items (${lowItems.length})</h3>
+        <table><thead><tr><th>Item</th><th>Category</th><th>Stock</th><th>Supplier</th></tr></thead><tbody>
+        ${lowItems.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${Number(i.stock || 0)}</td><td>${esc(i.supplier || 'Direct')}</td></tr>`).join('') || '<tr><td colspan="4">No low stock items</td></tr>'}
+        </tbody></table>
+        <h3>Recent Vouchers (${bills.length})</h3>
+        <table><thead><tr><th>Voucher</th><th>Date</th><th>Party</th><th>Mode</th><th>Status</th><th>Amount</th></tr></thead><tbody>
+        ${bills.slice(0, 30).map(b => `<tr><td>${esc(b.invoiceNo)}</td><td>${esc(b.date)}</td><td>${esc(b.customerName || 'Walk-in')}</td><td>${esc(b.paymentMode)}</td><td>${esc(b.status)}</td><td>₹${Number(b.numericTotal || 0).toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="6">No bills recorded</td></tr>'}
+        </tbody></table>
+        <script>window.onload=function(){window.print();}</scr` + `ipt></body></html>`);
+      w.document.close();
+      addAudit('AUDIT PDF', 'Generated Daily Sales & Stock Audit PDF report');
+    }
+
+    // Plan cancellation with OTP verification
+    async function cancelSubscriptionWithOtp() {
       if (!isAdmin) return alert('Admin required.');
-      localStorage.removeItem(`storepos_active_plan_${storeGstin}`);
-      addAudit('PLAN', 'Subscription cancelled by Admin');
-      alert('Plan unlocked. Select a new plan from the top pill.');
+      const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      const targetEmail = (meta.email || pendingData.email || '').trim();
+      if (!targetEmail) {
+        return alert('Owner email not found for OTP verification.');
+      }
+      const otpInput = prompt(`Enter the 8-digit OTP sent to ${targetEmail} to confirm Plan Cancellation (or click OK after entering OTP):`);
+      if (otpInput === null) return;
+      const code = otpInput.trim();
+      if (!/^\d{8}$/.test(code)) {
+        try {
+          await resilientFetch('/api/auth-gate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'REQUEST_OTP',
+              gstin: storeGstin,
+              shopName: document.getElementById('hdr-shop-name')?.textContent || storeGstin,
+              email: targetEmail,
+              purpose: 'PLAN_CANCEL',
+              b_trap_name: ''
+            })
+          });
+          alert(`8-digit cancellation OTP dispatched to ${targetEmail}. Click Cancel Plan (OTP) again and enter the 8-digit code.`);
+        } catch (e) {
+          alert(e.message || 'Could not send cancellation OTP.');
+        }
+        return;
+      }
+
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'VERIFY_OTP',
+            gstin: storeGstin,
+            email: targetEmail,
+            otpCode: code,
+            fingerprint: fp()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'OTP verification failed.');
+        localStorage.removeItem(`storepos_active_plan_${storeGstin}`);
+        addAudit('PLAN CANCELLED', `Verified via OTP (${targetEmail}) by Admin`);
+        alert('Plan cancelled after OTP verification. Select a new plan from the top pill.');
+      } catch (e) {
+        alert(e.message || 'Error verifying cancellation OTP.');
+      }
     }
 
     function logoutShift() {
