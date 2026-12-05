@@ -73,6 +73,7 @@ async function deriveAesKey(secretKey) {
 }
 
 async function encryptPII(plainText, secretKey) {
+  if (plainText === null || plainText === undefined || plainText === '') return null;
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveAesKey(secretKey);
   const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(String(plainText)));
@@ -90,6 +91,16 @@ async function decryptPII(cipherB64Url, secretKey) {
   const key = await deriveAesKey(secretKey);
   const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
   return new TextDecoder().decode(plainBuf);
+}
+
+function getPayloadEncryptionKey(env) {
+  return env.DATA_ENCRYPTION_KEY || env.JWT_SECRET;
+}
+
+async function encryptSensitivePayloadField(value, env) {
+  if (!value) return null;
+  const cipher = await encryptPII(String(value), getPayloadEncryptionKey(env));
+  return cipher ? `enc.v1.aes256gcm.${cipher}` : null;
 }
 
 async function signSessionToken(payloadObj, secret) {
@@ -312,14 +323,18 @@ export async function onRequestPost(context) {
 
       const { data: store } = await supabase.from('store_profiles').select('shop_name, store_vertical, subscription_tier, is_active_pro, is_super_admin, encrypted_email').eq('gstin', cleanGstin).maybeSingle();
       const token = await signSessionToken({ gstin: cleanGstin, role: 'OWNER', fp: fingerprint, exp: Date.now() + 12 * 60 * 60 * 1000 }, env.JWT_SECRET);
+      const resolvedOwnerEmail = await decryptPII(store?.encrypted_email, env.JWT_SECRET);
 
       return jsonResponse({
         success: true,
         token,
+        encryptedToken: await encryptSensitivePayloadField(token, env),
         gstin: cleanGstin,
+        encryptedGstin: await encryptSensitivePayloadField(cleanGstin, env),
         shopName: store?.shop_name || shopName,
         storeVertical: store?.store_vertical || storeVertical || 'fmcg',
-        ownerEmail: await decryptPII(store?.encrypted_email, env.JWT_SECRET),
+        ownerEmail: resolvedOwnerEmail,
+        encryptedOwnerEmail: await encryptSensitivePayloadField(resolvedOwnerEmail, env),
         subscriptionTier: store?.subscription_tier || 'trial',
         isActivePro: Boolean(store?.is_active_pro),
         isSuperAdmin: Boolean(store?.is_super_admin)
@@ -342,7 +357,9 @@ export async function onRequestPost(context) {
       return jsonResponse({
         success: true,
         token,
+        encryptedToken: await encryptSensitivePayloadField(token, env),
         gstin: cleanGstin,
+        encryptedGstin: await encryptSensitivePayloadField(cleanGstin, env),
         shopName: store.shop_name,
         storeVertical: store.store_vertical || 'fmcg',
         subscriptionTier: store.subscription_tier || 'trial',
@@ -360,7 +377,11 @@ export async function onRequestPost(context) {
 
       await supabase.from('auth_rate_limits').delete().eq('rate_key', rateKey);
       const adminToken = await signSessionToken({ gstin: cleanGstin, role: 'ADMIN_MASTER', fp: fingerprint, exp: Date.now() + 2 * 60 * 60 * 1000 }, env.JWT_SECRET);
-      return jsonResponse({ success: true, adminToken }, 200, headers);
+      return jsonResponse({
+        success: true,
+        adminToken,
+        encryptedAdminToken: await encryptSensitivePayloadField(adminToken, env)
+      }, 200, headers);
     }
 
     return jsonResponse({ error: 'Invalid action.' }, 400, headers);
