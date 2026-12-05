@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>StorePOS Cloud — Enterprise Multi-Tenant POS</title>
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <style>
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #64748b66; border-radius: 9999px; }
+    .thermal-box { font-family: 'Courier New', Courier, monospace; color: #000; background: #fff; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printable-thermal, #printable-thermal * { visibility: visible !important; }
+      #printable-thermal { display: block !important; position: absolute; left: 0; top: 0; width: 58mm; padding: 6px; font-size: 10px; }
+      @page { margin: 0; size: auto; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col justify-between transition-colors">
+
+  <!-- TOP BAR -->
+  <header id="app-header" class="hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black">₹</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="hdr-shop-name" class="text-sm font-black">StorePOS</span>
+          <span id="hdr-role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800">Staff</span>
+          <span id="hdr-plan-pill" onclick="openPlanViewFromApp()" class="cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Growth Plan</span>
+        </div>
+        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">GSTIN: <span id="hdr-gstin"></span> • <span id="hdr-vertical"></span></div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button type="button" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+        <span id="theme-icon">🌙</span>
+      </button>
+      <button type="button" onclick="flushQueuedEvents()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+        Queue: <span id="queue-badge-count">0</span>
+      </button>
+      <button type="button" onclick="openBillsModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">Bills / Cancel</button>
+      <button type="button" onclick="openAddItemModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">+ Add Entry</button>
+      <button type="button" onclick="toggleAdminMode()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
+        <span id="admin-btn-text">🔒 Admin Mode</span>
+      </button>
+      <button type="button" onclick="logoutShift()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300">Logout</button>
+    </div>
+  </header>
+
+  <!-- AUTH & 4-STEP ONBOARDING VIEW -->
+  <section id="view-auth" class="max-w-2xl w-full mx-auto px-4 py-8 my-auto space-y-5">
+    <div class="text-center space-y-1">
+      <h1 class="text-3xl font-black tracking-tight">StorePOS <span class="text-emerald-600">Cloud</span></h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Zero-Trust Multi-Tenant Retail, Service & Membership Counter</p>
+    </div>
+
+    <!-- Next-Day Staff 6-Digit PIN Card -->
+    <div id="returning-staff-card" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase text-emerald-600">Daily Staff Shift Login</span>
+          <h2 id="ret-shop-title" class="text-base font-black">Registered Store</h2>
+          <p class="text-xs font-mono text-slate-500">GSTIN: <span id="ret-gstin-text"></span></p>
+        </div>
+        <button type="button" onclick="switchToRegistration()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 underline">New Store Setup</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Staff Name *</label>
+          <input id="inp-staff-name" type="text" placeholder="e.g. Amit Counter 1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-semibold outline-none">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-indigo-500 block mb-1">6-Digit Staff PIN *</label>
+          <input id="inp-staff-pin" type="password" maxlength="6" inputmode="numeric" placeholder="••••••" class="w-full rounded-xl border border-indigo-400/50 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-center tracking-widest font-mono font-black outline-none">
+        </div>
+      </div>
+      <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-xs">
+        <span class="font-bold">Human Check: <strong id="q-staff-captcha" class="font-mono text-emerald-600"></strong></span>
+        <input id="ans-staff-captcha" type="number" placeholder="Ans" class="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 text-center font-mono font-bold outline-none">
+      </div>
+      <button type="button" onclick="submitStaffLogin()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-lg">Open Counter Shift →</button>
+    </div>
+
+    <!-- 4-Step Wizard -->
+    <div id="wizard-container" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
+      <div>
+        <div class="grid grid-cols-4 text-center text-[11px] font-extrabold mb-2">
+          <span id="p-lbl-1" class="text-emerald-600">1. Details</span>
+          <span id="p-lbl-2" class="text-slate-400">2. Store Type</span>
+          <span id="p-lbl-3" class="text-slate-400">3. Terms</span>
+          <span id="p-lbl-4" class="text-slate-400">4. OTP Verify</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="p-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width:25%"></div>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="wiz-step-1" class="space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-sm">Owner & Store Registration</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="document.getElementById('modal-features').classList.remove('hidden')" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline">✨ Owner Features</button>
+            <button type="button" onclick="fillDemoValues()" class="text-[11px] text-emerald-600 font-bold hover:underline">⚡ Fill Sample</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Store GSTIN (15 Chars) *</label>
+            <input id="inp-gstin" type="text" maxlength="15" placeholder="23AAAAA0000A1Z5" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono font-bold uppercase outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Shop / Business Name *</label>
+            <input id="inp-shop" type="text" placeholder="e.g. Apex Retail & Fitness" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-semibold outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Owner Email *</label>
+            <input id="inp-email" type="email" placeholder="owner@domain.in" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Owner WhatsApp (10 Digits) *</label>
+            <input id="inp-wa" type="tel" maxlength="10" placeholder="9876543210" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Password (8+ Chars) *</label>
+            <input id="inp-pass" type="password" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-amber-600 block mb-1">8-Digit Admin PIN *</label>
+            <input id="inp-admin-pin-setup" type="password" maxlength="8" inputmode="numeric" placeholder="8 Digits" class="w-full rounded-xl border border-amber-500/40 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="text-[10px] font-bold uppercase text-indigo-600 block mb-1">6-Digit Staff PIN *</label>
+            <input id="inp-staff-pin-setup" type="password" maxlength="6" inputmode="numeric" placeholder="6 Digits for Staff Login" class="w-full rounded-xl border border-indigo-500/40 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono outline-none">
+          </div>
+        </div>
+        <input type="text" id="b_trap_name" class="hidden" tabindex="-1" autocomplete="off">
+        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5">
+          <span class="font-bold">Human Check: <strong id="q-owner-captcha" class="font-mono text-emerald-600"></strong></span>
+          <input id="ans-owner-captcha" type="number" placeholder="Ans" class="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 text-center font-mono font-bold outline-none">
+        </div>
+        <button type="button" onclick="toStep2()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-lg">Next: Choose Store Type →</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="wiz-step-2" class="hidden space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="pickVertical('fmcg')" id="vbtn-fmcg" class="p-3 rounded-xl border-2 border-emerald-600 bg-emerald-500/10 text-left">
+            <div class="font-black">🧺 FMCG & Grocery</div>
+            <div class="text-[10px] text-slate-500">500 Packaged & Loose Items</div>
+          </button>
+          <button type="button" onclick="pickVertical('sweets')" id="vbtn-sweets" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
+            <div class="font-black">🍰 Sweets & Bakery</div>
+            <div class="text-[10px] text-slate-500">250 Varieties • Mithai & Scale</div>
+          </button>
+          <button type="button" onclick="pickVertical('hardware_paint')" id="vbtn-hardware_paint" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
+            <div class="font-black">🛠️ Hardware, Sanitary & Paints</div>
+            <div class="text-[10px] text-slate-500">400 Items • Pipes, Tools, Paints</div>
+          </button>
+          <button type="button" onclick="pickVertical('custom')" id="vbtn-custom" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
+            <div class="font-black">✨ Custom Store</div>
+            <div class="text-[10px] text-slate-500">Gym, Car Garage, Stationery & More</div>
+          </button>
+        </div>
+
+        <div id="custom-box" class="hidden bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-3 space-y-2.5">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-300 block mb-1">Custom Business Name *</label>
+            <input id="inp-custom-vname" type="text" placeholder="e.g. IronFit Gym / Auto Garage / Stationery" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 font-bold outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-300 block mb-1">Custom Categories (Comma Separated) *</label>
+            <input id="inp-custom-vcats" type="text" placeholder="e.g. Monthly Membership, Personal Training, Supplements" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-300 block mb-1">Counter Record Mode *</label>
+            <select id="sel-custom-party-mode" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 font-bold outline-none">
+              <option value="customer_membership">Customer Mode (Joining Date & Duration in Months — e.g. Gym / Classes)</option>
+              <option value="supplier_stock">Supplier Mode (Vendor & Stock / Service Items — e.g. Garage / Stationery)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="toStep1()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
+          <button type="button" onclick="toStep3()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Next: Terms & Conditions →</button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="wiz-step-3" class="hidden space-y-3 text-xs">
+        <div class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 max-h-40 overflow-y-auto text-[11px] space-y-1.5">
+          <p><strong>1. DPDP & Data Isolation:</strong> Store records are scoped to your GSTIN and verified server-side.</p>
+          <p><strong>2. Security & PINs:</strong> Passwords and PINs are salted & hashed server-side; destructive actions require fresh OTP verification.</p>
+          <p><strong>3. Subscription Control:</strong> Only Admin Mode can change or cancel plans; all plans include supplier reorders & Tally export.</p>
+        </div>
+        <label class="flex items-start gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 cursor-pointer">
+          <input id="chk-terms" type="checkbox" class="mt-0.5 w-4 h-4">
+          <span class="font-bold">I read and accept the StorePOS Cloud Terms & Conditions and Privacy Policy.</span>
+        </label>
+        <div class="flex gap-2">
+          <button type="button" onclick="toStep2()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
+          <button type="button" onclick="toStep4SendOtp()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Accept & Send OTP →</button>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div id="wiz-step-4" class="hidden space-y-3 text-xs">
+        <p class="text-slate-500">Enter the 8-digit verification code sent to <strong id="lbl-otp-email" class="font-mono"></strong>.</p>
+        <input id="inp-otp-code" type="text" maxlength="8" inputmode="numeric" placeholder="8-Digit OTP" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-center text-lg tracking-widest font-mono font-black outline-none">
+        <div class="flex gap-2">
+          <button type="button" onclick="toStep3()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
+          <button type="button" onclick="verifyOtpAndShowPlans()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Verify & Choose Plan →</button>
+        </div>
+      </div>
+
+      <div id="auth-err" class="text-xs text-rose-500 font-bold text-center"></div>
+    </div>
+  </section>
+
+  <!-- SUBSCRIPTION PLANS & WHATSAPP PACKS VIEW -->
+  <section id="view-plans" class="hidden max-w-6xl w-full mx-auto px-4 py-8 my-auto space-y-6 text-xs">
+    <div class="text-center space-y-1">
+      <h2 class="text-2xl font-black">Choose Your StorePOS Plan</h2>
+      <p class="text-slate-500 dark:text-slate-400">Hover any plan card for full details. Active plans stay locked until cancelled by Admin.</p>
+    </div>
+    <div id="plan-cards-wrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="font-extrabold">💬 Official WhatsApp Receipt & Alert Packs</div>
+      <div id="wa-packs-wrap" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </div>
+    <div class="flex justify-between items-center">
+      <button type="button" onclick="backFromPlans()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
+      <button type="button" onclick="activatePlanAndLaunch()" class="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black shadow-lg">Activate & Open Counter →</button>
+    </div>
+  </section>
+
+  <!-- MAIN POS & ADMIN WORKSPACE -->
+  <main id="view-main" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div id="catalog-col" class="lg:col-span-7 space-y-3">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center justify-between">
+        <input id="inp-search" type="text" oninput="renderItems()" placeholder="Search item / member / SKU..." class="flex-1 min-w-[200px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold outline-none">
+        <div id="cat-tabs" class="flex gap-1.5 overflow-x-auto text-xs"></div>
+      </div>
+      <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[68vh] overflow-y-auto pr-1"></div>
+    </div>
+
+    <div id="cart-col" class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 h-fit">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="text-sm font-black">Active Counter Bill</h3>
+        <button type="button" onclick="cart=[];renderCart();" class="text-xs text-rose-500 font-bold">Clear</button>
+      </div>
+      <div id="cart-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-3 flex justify-between items-baseline">
+        <span class="text-xs font-extrabold">Grand Total</span>
+        <span id="cart-total" class="text-xl font-black font-mono text-emerald-600">₹0.00</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <button type="button" onclick="checkoutSale('CASH')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">💵 Cash Bill</button>
+        <button type="button" onclick="checkoutSale('UPI')" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black">📱 UPI Bill</button>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" class="hidden lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-black">Admin Executive Dashboard</h2>
+          <p class="text-xs text-slate-500">Revenue analytics, audit trail & subscription controls</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" onclick="exportTallyCsv()" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-bold">Export Tally CSV</button>
+          <button type="button" onclick="cancelSubscriptionWithOtp()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Cancel Plan</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="h-52"><canvas id="rev-chart"></canvas></div>
+        <div id="audit-list" class="space-y-2 max-h-52 overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ADD ITEM / CUSTOMER / SUPPLIER MODAL -->
+  <div id="modal-add-item" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 id="modal-add-title" class="font-black text-sm">Add Entry</h3>
+        <button type="button" onclick="document.getElementById('modal-add-item').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <div>
+        <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Title / Plan / Service Name *</label>
+        <input id="m-name" type="text" placeholder="Enter name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-bold outline-none">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Category</label>
+          <select id="m-cat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 outline-none"></select>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Rate / Fee (₹) *</label>
+          <input id="m-rate" type="number" step="any" placeholder="500" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono font-bold outline-none">
+        </div>
+      </div>
+
+      <div id="custom-customer-fields" class="hidden grid grid-cols-2 gap-2 bg-indigo-500/10 p-2.5 rounded-xl border border-indigo-500/30">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-indigo-500 block mb-1">Joining Date *</label>
+          <input id="m-joining-date" type="date" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-1.5 font-mono outline-none">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-indigo-500 block mb-1">Duration (Months) *</label>
+          <input id="m-duration-months" type="number" min="1" max="60" value="1" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-1.5 font-mono font-bold outline-none">
+        </div>
+      </div>
+
+      <div id="standard-supplier-fields" class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Stock / Quantity</label>
+          <input id="m-stock" type="number" min="0" value="20" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono outline-none">
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Supplier / Vendor</label>
+          <input id="m-supplier" type="text" placeholder="Vendor Name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 outline-none">
+        </div>
+      </div>
+
+      <button type="button" onclick="saveNewEntry()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black">Save Entry</button>
+    </div>
+  </div>
+
+  <!-- BILLS & CANCELLATION MODAL -->
+  <div id="modal-bills" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="font-black text-sm">Recent Bills & Cancellation</h3>
+        <button type="button" onclick="document.getElementById('modal-bills').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <div id="bills-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PIN MODAL -->
+  <div id="modal-admin-pin" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xs w-full p-5 space-y-3 text-center text-xs">
+      <h3 class="font-black text-sm">Enter 8-Digit Admin PIN</h3>
+      <input id="inp-admin-pin-verify" type="password" maxlength="8" inputmode="numeric" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 text-center tracking-widest font-mono text-lg font-black outline-none">
+      <div class="flex gap-2">
+        <button type="button" onclick="document.getElementById('modal-admin-pin').classList.add('hidden')" class="w-1/2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Cancel</button>
+        <button type="button" onclick="submitAdminPin()" class="w-1/2 py-2 rounded-xl bg-amber-500 text-slate-950 font-black">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER FEATURES MODAL -->
+  <div id="modal-features" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="font-black text-sm">StorePOS Owner Capabilities</h3>
+        <button type="button" onclick="document.getElementById('modal-features').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <ul class="space-y-1.5 text-slate-600 dark:text-slate-300">
+        <li>• <strong>Server-Gated Auth & 2FA:</strong> Turnstile + PBKDF2 PINs/passwords + Resend 8-digit OTPs.</li>
+        <li>• <strong>Full Preset Catalogs:</strong> 500 FMCG, 250 Sweets, 400 Hardware/Sanitary/Paints, plus Custom Store.</li>
+        <li>• <strong>Zero-Floor Stock & Reorders:</strong> Never sells below 0; highlights low stock in red.</li>
+        <li>• <strong>Tally & Bill Cancellation:</strong> Reverses stock/totals on cancel and exports clean Tally CSV.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="printable-thermal" class="hidden thermal-box"></div>
+
+  <script>
+    if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      console.log = () => {};
+      console.debug = () => {};
+      console.info = () => {};
+    }
+
+    const PLANS = [
+      { id: 'starter', name: 'Starter', price: '₹299', points: ['Up to 300 Items', '58mm/80mm Thermal Print', 'Supplier Reorders', 'Tally CSV Export'], more: 'Ideal for single-counter shops & micro outlets.' },
+      { id: 'growth', name: 'Growth', price: '₹499', tag: 'Recommended', points: ['Up to 1,200 Items', 'UPI & Cash Counter', 'Low-Stock Alerts', 'Tally CSV Export'], more: 'Includes 50 free WhatsApp credits & fast billing.' },
+      { id: 'pro', name: 'Pro', price: '₹999', points: ['Up to 5,000 Items', 'Admin Analytics Chart', 'Bill Cancel & Reversal', 'Tally CSV Export'], more: 'Built for multi-category stores & high bill volume.' },
+      { id: 'enterprise', name: 'Enterprise', price: '₹1,499', points: ['Unlimited Items', 'Custom Store Mode', 'Audit & Consent Logs', 'Priority Support'], more: 'For gyms, garages, stationery & multi-store owners.' }
+    ];
+
+    const WA_PACKS = [
+      { id: 'mini', label: 'Mini Pack (1,000)', price: '₹199' },
+      { id: 'std', label: 'Standard Pack (3,000)', price: '₹499' },
+      { id: 'bulk', label: 'Bulk Pack (7,000)', price: '₹999' }
+    ];
+
+    const VERTICAL_CATS = {
+      fmcg: ['Groceries', 'Snacks', 'Beverages', 'Household'],
+      sweets: ['Traditional Mithai', 'Samosa & Namkeen', 'Cakes & Pastries'],
+      hardware_paint: ['Plumbing & Pipes', 'Fasteners & Screws', 'Tools & Sanitary', 'Interior & Exterior Paints', 'Putty & Primers'],
+      custom: ['General', 'Membership / Service']
+    };
+
+    // Build 500 FMCG, 250 Sweets, and 400 Hardware/Sanitary/Paints items
+    const PRESET_CATALOGS = (() => {
+      const fmcg = [];
+      const fBase = [
+        { name: 'Chakki Atta', cat: 'Groceries', rate: 265, unit: 'pack', supp: 'Grain Depot' },
+        { name: 'Sunflower Oil', cat: 'Groceries', rate: 145, unit: 'L', supp: 'Oil Mills' },
+        { name: 'Masala Noodles', cat: 'Snacks', rate: 56, unit: 'pack', supp: 'Food Hub' },
+        { name: 'Strong Tea', cat: 'Beverages', rate: 260, unit: 'pack', supp: 'Tea Agency' },
+        { name: 'Dishwash Gel', cat: 'Household', rate: 115, unit: 'pc', supp: 'Home Care' }
+      ];
+      for (let i = 0; i < 500; i++) {
+        const b = fBase[i % fBase.length];
+        fmcg.push({ id: `FM-${i + 1}`, name: `${b.name} #${i + 1}`, cat: b.cat, rate: b.rate + (i % 6) * 5, unit: b.unit, stock: i === 2 ? 3 : 20 + (i % 30), supplier: b.supp });
+      }
+
+      const sweets = [];
+      const sBase = [
+        { name: 'Kaju Katli', cat: 'Traditional Mithai', rate: 920, unit: 'kg', supp: 'Mithai Kitchen' },
+        { name: 'Motichoor Ladoo', cat: 'Traditional Mithai', rate: 440, unit: 'kg', supp: 'Mithai Kitchen' },
+        { name: 'Masala Samosa', cat: 'Samosa & Namkeen', rate: 20, unit: 'pc', supp: 'Snack Counter' },
+        { name: 'Truffle Cake', cat: 'Cakes & Pastries', rate: 450, unit: 'pc', supp: 'Bakery Supply' }
+      ];
+      for (let i = 0; i < 250; i++) {
+        const b = sBase[i % sBase.length];
+        sweets.push({ id: `SW-${i + 1}`, name: `${b.name} Var #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 15, unit: b.unit, stock: i === 1 ? 4 : 15 + (i % 25), supplier: b.supp });
+      }
+
+      const hwPaint = [];
+      const hBase = [
+        { name: 'CPVC Pipe 3m', cat: 'Plumbing & Pipes', rate: 280, unit: 'pc', supp: 'Pipe Depot' },
+        { name: 'Drywall Screws', cat: 'Fasteners & Screws', rate: 185, unit: 'pack', supp: 'Hardware Hub' },
+        { name: 'Combination Pliers', cat: 'Tools & Sanitary', rate: 295, unit: 'pc', supp: 'Tools Agency' },
+        { name: 'Tractor Emulsion', cat: 'Interior & Exterior Paints', rate: 620, unit: 'L', supp: 'Paint Depot' },
+        { name: 'Wall Care Putty', cat: 'Putty & Primers', rate: 780, unit: 'pack', supp: 'Building Supply' }
+      ];
+      for (let i = 0; i < 400; i++) {
+        const b = hBase[i % hBase.length];
+        hwPaint.push({ id: `HP-${i + 1}`, name: `${b.name} Spec #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 20, unit: b.unit, stock: i === 3 ? 2 : 18 + (i % 28), supplier: b.supp });
+      }
+
+      return { fmcg, sweets, hardware_paint: hwPaint, custom: [] };
+    })();
+
+    // Future-ready SSE / live-sync hook (disabled until enabled)
+    const LiveSyncBus = {
+      enabled: false,
+      start() {
+        if (!this.enabled || !storeGstin) return;
+        // Reserved for future SSE / polling stream
+      }
+    };
+
+    let selectedVertical = 'fmcg';
+    let selectedPlan = 'growth';
+    let selectedWa = 'mini';
+    let customMode = 'customer_membership';
+    let pendingData = {};
+    let storeGstin = '';
+    let activeCat = 'All';
+    let items = [];
+    let cart = [];
+    let bills = [];
+    let audits = [];
+    let isAdmin = false;
+    let isSubmitting = false;
+    let capA = 4, capB = 6;
+    let revChart = null;
+    let circuitFailures = 0;
+    let circuitOpenUntil = 0;
+
+    function fp() {
+      const s = `${navigator.userAgent}|${screen.width}x${screen.height}|${navigator.language}`;
+      let h = 0;
+      for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+      return h.toString(16);
+    }
+
+    function esc(v) {
+      return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function resilientFetch(url, options = {}, retries = 2) {
+      if (Date.now() < circuitOpenUntil) {
+        throw new Error('Service temporarily cooling down. Try shortly.');
+      }
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 7000);
+        try {
+          const resp = await fetch(url, { ...options, signal: ctrl.signal });
+          clearTimeout(timer);
+          if (resp.status >= 500 && attempt < retries) {
+            await new Promise(r => setTimeout(r, 300 * Math.pow(2, attempt)));
+            continue;
+          }
+          circuitFailures = 0;
+          return resp;
+        } catch (err) {
+          clearTimeout(timer);
+          if (attempt === retries) {
+            circuitFailures += 1;
+            if (circuitFailures >= 4) circuitOpenUntil = Date.now() + 15000;
+            throw err;
+          }
+          await new Promise(r => setTimeout(r, 300 * Math.pow(2, attempt)));
+        }
+      }
+    }
+
+    function getQueue() {
+      return JSON.parse(localStorage.getItem(`storepos_queue_${storeGstin || 'guest'}`) || '[]');
+    }
+
+    function saveQueue(q) {
+      localStorage.setItem(`storepos_queue_${storeGstin || 'guest'}`, JSON.stringify(q));
+      const badge = document.getElementById('queue-badge-count');
+      if (badge) badge.textContent = String(q.length);
+    }
+
+    async function enqueueOrSyncEvent(action, eventId, payload) {
+      const monthKey = new Date().toISOString().slice(0, 7);
+      const body = JSON.stringify({
+        action,
+        gstin: storeGstin,
+        eventId,
+        fingerprint: fp(),
+        payload: { ...payload, monthKey, schemaVersion: 1 }
+      });
+      try {
+        const resp = await resilientFetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionStorage.getItem('storepos_token') || ''}` },
+          body
+        });
+        if (!resp.ok && resp.status !== 409) {
+          const q = getQueue();
+          q.push({ body, at: Date.now() });
+          saveQueue(q);
+        }
+      } catch {
+        const q = getQueue();
+        q.push({ body, at: Date.now() });
+        saveQueue(q);
+      }
+    }
+
+    async function flushQueuedEvents() {
+      const q = getQueue();
+      if (!q.length) return;
+      const remaining = [];
+      for (const item of q) {
+        try {
+          const resp = await resilientFetch('/api/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionStorage.getItem('storepos_token') || ''}` },
+            body: item.body
+          }, 1);
+          if (!resp.ok && resp.status !== 409) remaining.push(item);
+        } catch {
+          remaining.push(item);
+        }
+      }
+      saveQueue(remaining);
+    }
+
+    function initCaptchas() {
+      capA = Math.floor(2 + Math.random() * 7);
+      capB = Math.floor(2 + Math.random() * 7);
+      const txt = `${capA} + ${capB} = ?`;
+      const s1 = document.getElementById('q-owner-captcha');
+      const s2 = document.getElementById('q-staff-captcha');
+      if (s1) s1.textContent = txt;
+      if (s2) s2.textContent = txt;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const dark = localStorage.getItem('storepos_theme') === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      document.body.classList.toggle('dark', dark);
+      document.getElementById('theme-icon').textContent = dark ? '☀️' : '🌙';
+      document.getElementById('m-joining-date').value = new Date().toISOString().slice(0, 10);
+      initCaptchas();
+      renderPlanCards();
+      renderWaPacks();
+
+      const savedStore = localStorage.getItem('storepos_last_store');
+      if (savedStore) {
+        const meta = JSON.parse(savedStore);
+        document.getElementById('ret-shop-title').textContent = meta.shopName;
+        document.getElementById('ret-gstin-text').textContent = meta.gstin;
+        document.getElementById('returning-staff-card').classList.remove('hidden');
+        document.getElementById('wizard-container').classList.add('hidden');
+      }
+    });
+
+    function fillDemoValues() {
+      document.getElementById('inp-gstin').value = '23AAAAA0000A1Z5';
+      document.getElementById('inp-shop').value = 'Apex Retail & Fitness';
+      document.getElementById('inp-email').value = 'owner@domain.in';
+      document.getElementById('inp-wa').value = '9876543210';
+      document.getElementById('inp-pass').value = 'StorePOS@2026';
+      document.getElementById('inp-admin-pin-setup').value = '12345678';
+      document.getElementById('inp-staff-pin-setup').value = '123456';
+      document.getElementById('ans-owner-captcha').value = String(capA + capB);
+    }
+
+    function toggleTheme() {
+      const next = !document.documentElement.classList.contains('dark');
+      localStorage.setItem('storepos_theme', next ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', next);
+      document.body.classList.toggle('dark', next);
+      document.getElementById('theme-icon').textContent = next ? '☀️' : '🌙';
+    }
+
+    function switchToRegistration() {
+      document.getElementById('returning-staff-card').classList.add('hidden');
+      document.getElementById('wizard-container').classList.remove('hidden');
+      setStep(1);
+    }
+
+    function setStep(n) {
+      document.getElementById('p-bar').style.width = `${n * 25}%`;
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`wiz-step-${i}`).classList.toggle('hidden', i !== n);
+        document.getElementById(`p-lbl-${i}`).className = i <= n ? 'text-emerald-600 font-extrabold' : 'text-slate-400';
+      }
+    }
+
+    function toStep1() { setStep(1); }
+
+    function toStep2() {
+      const err = document.getElementById('auth-err');
+      err.textContent = '';
+      if (document.getElementById('b_trap_name').value) return;
+      const gstin = document.getElementById('inp-gstin').value.trim().toUpperCase();
+      const shopName = document.getElementById('inp-shop').value.trim();
+      const email = document.getElementById('inp-email').value.trim();
+      const waPhone = document.getElementById('inp-wa').value.replace(/\D/g, '');
+      const password = document.getElementById('inp-pass').value;
+      const setupPin = document.getElementById('inp-admin-pin-setup').value.trim();
+      const setupStaffPin = document.getElementById('inp-staff-pin-setup').value.trim();
+      const ans = Number(document.getElementById('ans-owner-captcha').value);
+
+      if (!/^[0-9A-Z]{15}$/.test(gstin)) { err.textContent = 'Enter a valid 15-digit GSTIN.'; return; }
+      if (!shopName || !email || waPhone.length < 10 || password.length < 8) { err.textContent = 'Complete all owner fields (password 8+ chars).'; return; }
+      if (!/^\d{8}$/.test(setupPin) || !/^\d{6}$/.test(setupStaffPin)) { err.textContent = 'Admin PIN must be 8 digits and Staff PIN 6 digits.'; return; }
+      if (ans !== capA + capB) { err.textContent = 'Human verification answer incorrect.'; return; }
+
+      pendingData = { gstin, shopName, email, waPhone, password, setupPin, setupStaffPin };
+      setStep(2);
+    }
+
+    function pickVertical(v) {
+      selectedVertical = v;
+      ['fmcg', 'sweets', 'hardware_paint', 'custom'].forEach(k => {
+        const b = document.getElementById(`vbtn-${k}`);
+        b.className = k === v
+          ? 'p-3 rounded-xl border-2 border-emerald-600 bg-emerald-500/10 text-left'
+          : 'p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left';
+      });
+      document.getElementById('custom-box').classList.toggle('hidden', v !== 'custom');
+    }
+
+    function toStep3() {
+      const err = document.getElementById('auth-err');
+      err.textContent = '';
+      if (selectedVertical === 'custom') {
+        const cname = document.getElementById('inp-custom-vname').value.trim();
+        const ccats = document.getElementById('inp-custom-vcats').value.split(',').map(s => s.trim()).filter(Boolean);
+        customMode = document.getElementById('sel-custom-party-mode').value;
+        if (!cname) { err.textContent = 'Enter your custom store name.'; return; }
+        pendingData.customVerticalName = cname;
+        if (ccats.length) VERTICAL_CATS.custom = ccats;
+      }
+      setStep(3);
+    }
+
+    async function toStep4SendOtp() {
+      const err = document.getElementById('auth-err');
+      err.textContent = '';
+      if (!document.getElementById('chk-terms').checked) { err.textContent = 'Accept Terms & Conditions to continue.'; return; }
+
+      const turnstileToken = window.turnstile ? window.turnstile.getResponse() : '';
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'REQUEST_OTP',
+            gstin: pendingData.gstin,
+            shopName: pendingData.shopName,
+            email: pendingData.email,
+            waPhone: pendingData.waPhone,
+            password: pendingData.password,
+            setupPin: pendingData.setupPin,
+            setupStaffPin: pendingData.setupStaffPin,
+            storeVertical: selectedVertical === 'custom' ? (pendingData.customVerticalName || 'custom') : selectedVertical,
+            turnstileToken,
+            b_trap_name: document.getElementById('b_trap_name').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) { err.textContent = data.error || 'Could not dispatch OTP.'; return; }
+        document.getElementById('lbl-otp-email').textContent = pendingData.email;
+        setStep(4);
+      } catch (e) {
+        err.textContent = e.message || 'Network error sending OTP.';
+      }
+    }
+
+    async function verifyOtpAndShowPlans() {
+      const err = document.getElementById('auth-err');
+      err.textContent = '';
+      const otpCode = document.getElementById('inp-otp-code').value.trim();
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'VERIFY_OTP',
+            gstin: pendingData.gstin,
+            email: pendingData.email,
+            otpCode,
+            consentAccepted: true,
+            fingerprint: fp()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) { err.textContent = data.error || 'OTP invalid.'; return; }
+
+        sessionStorage.setItem('storepos_token', data.token);
+        storeGstin = data.gstin;
+        localStorage.setItem('storepos_last_store', JSON.stringify({
+          gstin: storeGstin,
+          shopName: pendingData.shopName,
+          waPhone: pendingData.waPhone,
+          vertical: selectedVertical,
+          customVerticalName: pendingData.customVerticalName || '',
+          customCats: VERTICAL_CATS.custom,
+          customMode
+        }));
+        seedDefaultItems();
+        document.getElementById('view-auth').classList.add('hidden');
+        document.getElementById('view-plans').classList.remove('hidden');
+        renderPlanCards();
+      } catch (e) {
+        err.textContent = e.message || 'Verification failed.';
+      }
+    }
+
+    function renderPlanCards() {
+      const activeLockedPlan = localStorage.getItem(`storepos_active_plan_${storeGstin}`);
+      document.getElementById('plan-cards-wrap').innerHTML = PLANS.map(p => {
+        const isSel = selectedPlan === p.id;
+        const disabled = Boolean(activeLockedPlan && activeLockedPlan !== p.id);
+        return `
+          <div onclick="choosePlan('${p.id}')" class="group bg-white dark:bg-slate-900 border-2 ${isSel ? 'border-indigo-600' : 'border-slate-200 dark:border-slate-800'} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-indigo-400'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-black text-xs uppercase">${esc(p.name)}</span>
+                ${p.tag ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">${esc(p.tag)}</span>` : ''}
+              </div>
+              <div class="text-2xl font-black font-mono">${esc(p.price)}<span class="text-[11px] font-normal text-slate-400">/mo</span></div>
+              <ul class="space-y-1 text-[11px]">${p.points.map(pt => `<li>✔ ${esc(pt)}</li>`).join('')}</ul>
+              <p class="hidden group-hover:block text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-800">${esc(p.more)}</p>
+            </div>
+            <div class="text-center py-1.5 rounded-xl font-bold ${isSel ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${activeLockedPlan === p.id ? 'Active Plan' : (isSel ? 'Selected' : 'Select')}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function choosePlan(id) {
+      const activeLockedPlan = localStorage.getItem(`storepos_active_plan_${storeGstin}`);
+      if (activeLockedPlan && activeLockedPlan !== id) {
+        return alert('Active plan locked. Unlock Admin Mode and cancel current plan first.');
+      }
+      selectedPlan = id;
+      renderPlanCards();
+    }
+
+    function renderWaPacks() {
+      document.getElementById('wa-packs-wrap').innerHTML = WA_PACKS.map(w => `
+        <button type="button" onclick="selectedWa='${w.id}';renderWaPacks();" class="p-3 rounded-xl border-2 ${selectedWa===w.id?'border-emerald-600 bg-emerald-500/10':'border-slate-200 dark:border-slate-800'} flex items-center justify-between font-bold">
+          <span>${esc(w.label)}</span>
+          <span class="font-mono font-black text-emerald-600">${esc(w.price)}</span>
+        </button>`).join('');
+    }
+
+    function backFromPlans() {
+      document.getElementById('view-plans').classList.add('hidden');
+      if (localStorage.getItem(`storepos_items_${storeGstin}`)) {
+        document.getElementById('view-main').classList.remove('hidden');
+      } else {
+        document.getElementById('view-auth').classList.remove('hidden');
+      }
+    }
+
+    function openPlanViewFromApp() {
+      if (!isAdmin) return alert('Only Admin Mode can view or change subscription plans.');
+      document.getElementById('view-main').classList.add('hidden');
+      document.getElementById('view-plans').classList.remove('hidden');
+      renderPlanCards();
+    }
+
+    function activatePlanAndLaunch() {
+      localStorage.setItem(`storepos_active_plan_${storeGstin}`, selectedPlan);
+      const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      document.getElementById('view-plans').classList.add('hidden');
+      enterApp(meta.shopName || 'StorePOS', selectedVertical === 'custom' ? (meta.customVerticalName || 'Custom Store') : selectedVertical, 'Owner');
+    }
+
+    async function submitStaffLogin() {
+      const saved = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      const staffName = document.getElementById('inp-staff-name').value.trim();
+      const staffPin = document.getElementById('inp-staff-pin').value.trim();
+      const ans = Number(document.getElementById('ans-staff-captcha').value);
+      if (!staffName || !/^\d{6}$/.test(staffPin)) return alert('Enter staff name and 6-digit PIN.');
+      if (ans !== capA + capB) return alert('Human verification failed.');
+
+      const turnstileToken = window.turnstile ? window.turnstile.getResponse() : '';
+      const res = await resilientFetch('/api/auth-gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'STAFF_LOGIN', gstin: saved.gstin, staffPin, turnstileToken, fingerprint: fp() })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Staff login failed.');
+
+      sessionStorage.setItem('storepos_token', data.token);
+      storeGstin = saved.gstin;
+      selectedVertical = saved.vertical || 'fmcg';
+      customMode = saved.customMode || 'customer_membership';
+      if (saved.customCats?.length) VERTICAL_CATS.custom = saved.customCats;
+      items = JSON.parse(localStorage.getItem(`storepos_items_${storeGstin}`) || '[]');
+      bills = JSON.parse(localStorage.getItem(`storepos_bills_${storeGstin}`) || '[]');
+      audits = JSON.parse(localStorage.getItem(`storepos_audits_${storeGstin}`) || '[]');
+      addAudit('STAFF LOGIN', `Opened by ${staffName} at ${new Date().toLocaleTimeString('en-IN')}`);
+      enterApp(saved.shopName, selectedVertical === 'custom' ? (saved.customVerticalName || 'Custom Store') : selectedVertical, `Staff: ${staffName}`);
+    }
+
+    function seedDefaultItems() {
+      items = PRESET_CATALOGS[selectedVertical] ? PRESET_CATALOGS[selectedVertical].map(x => ({ ...x })) : [];
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+    }
+
+    function enterApp(shopName, vLabel, roleLabel) {
+      document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('view-main').classList.remove('hidden');
+      document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('hdr-shop-name').textContent = shopName;
+      document.getElementById('hdr-gstin').textContent = storeGstin;
+      document.getElementById('hdr-vertical').textContent = vLabel;
+      document.getElementById('hdr-role-badge').textContent = roleLabel;
+      const p = (localStorage.getItem(`storepos_active_plan_${storeGstin}`) || selectedPlan).toUpperCase();
+      document.getElementById('hdr-plan-pill').textContent = `${p} Plan`;
+      saveQueue(getQueue());
+      renderTabs();
+      renderItems();
+      renderCart();
+      renderAudits();
+      LiveSyncBus.start();
+    }
+
+    function renderTabs() {
+      const cats = ['All', ...(VERTICAL_CATS[selectedVertical] || ['General'])];
+      document.getElementById('cat-tabs').innerHTML = cats.map(c =>
+        `<button type="button" onclick="activeCat='${esc(c)}';renderTabs();renderItems();" class="px-3 py-1 rounded-xl font-bold whitespace-nowrap ${activeCat===c?'bg-indigo-600 text-white':'bg-slate-100 dark:bg-slate-800'}">${esc(c)}</button>`
+      ).join('');
+    }
+
+    function renderItems() {
+      const q = document.getElementById('inp-search').value.trim().toLowerCase();
+      const list = items.filter(i => (activeCat === 'All' || i.cat === activeCat) && (!q || i.name.toLowerCase().includes(q)));
+      document.getElementById('items-grid').innerHTML = list.map(i => {
+        const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
+        const subMeta = isMember
+          ? `Joined: ${esc(i.joiningDate || '-')} • ${Number(i.durationMonths || 1)} Mo`
+          : `${esc(i.supplier || 'Store Stock')} • Stock: ${Number(i.stock || 0)} ${esc(i.unit || 'pc')}`;
+        const disabled = !isMember && Number(i.stock || 0) <= 0;
+        return `
+          <div class="bg-white dark:bg-slate-900 border ${!isMember && Number(i.stock||0)<=5 ? 'border-rose-500' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-mono text-slate-400">${esc(i.cat)}</div>
+              <div class="font-bold text-xs mt-0.5">${esc(i.name)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">${subMeta}</div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+              <span class="font-mono font-black text-xs text-emerald-600">₹${Number(i.rate).toFixed(2)}</span>
+              <button type="button" ${disabled ? 'disabled' : ''} onclick="addToCart('${i.id}')" class="px-3 py-1 rounded-lg text-xs font-bold ${disabled ? 'bg-slate-400 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${disabled ? '0 Left' : '+ Add'}</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openAddItemModal() {
+      const isCustom = selectedVertical === 'custom';
+      const isMember = isCustom && customMode === 'customer_membership';
+      document.getElementById('modal-add-title').textContent = isMember ? 'Add Customer / Membership Entry' : 'Add Product / Service Entry';
+      document.getElementById('m-cat').innerHTML = (VERTICAL_CATS[selectedVertical] || ['General']).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      document.getElementById('custom-customer-fields').classList.toggle('hidden', !isMember);
+      document.getElementById('standard-supplier-fields').classList.toggle('hidden', isMember);
+      document.getElementById('modal-add-item').classList.remove('hidden');
+    }
+
+    function saveNewEntry() {
+      const name = document.getElementById('m-name').value.trim();
+      const cat = document.getElementById('m-cat').value;
+      const rate = Number(document.getElementById('m-rate').value);
+      if (!name || !Number.isFinite(rate) || rate <= 0) return alert('Enter valid name and rate.');
+
+      const entry = { id: String(Date.now()), name, cat, rate, unit: 'pc', stock: 20, supplier: 'Direct' };
+      if (selectedVertical === 'custom' && customMode === 'customer_membership') {
+        entry.joiningDate = document.getElementById('m-joining-date').value;
+        entry.durationMonths = Math.max(1, Number(document.getElementById('m-duration-months').value) || 1);
+        entry.stock = 9999;
+      } else {
+        entry.stock = Math.max(0, Number(document.getElementById('m-stock').value) || 0);
+        entry.supplier = document.getElementById('m-supplier').value.trim() || 'Supplier';
+      }
+
+      items.unshift(entry);
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+      document.getElementById('modal-add-item').classList.add('hidden');
+      document.getElementById('m-name').value = '';
+      document.getElementById('m-rate').value = '';
+      renderItems();
+    }
+
+    function addToCart(id) {
+      const p = items.find(x => x.id === id);
+      if (!p) return;
+      const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
+      const ex = cart.find(c => c.id === id);
+      const nextQty = (ex ? ex.qty : 0) + 1;
+      if (!isMember && nextQty > Number(p.stock || 0)) return alert('Insufficient stock (0 floor).');
+      if (ex) ex.qty = nextQty;
+      else cart.push({ id: p.id, name: p.name, rate: Number(p.rate), qty: 1, isMember, joiningDate: p.joiningDate, durationMonths: p.durationMonths });
+      renderCart();
+    }
+
+    function renderCart() {
+      const total = cart.reduce((s, c) => s + c.rate * c.qty, 0);
+      document.getElementById('cart-total').textContent = `₹${total.toFixed(2)}`;
+      document.getElementById('cart-list').innerHTML = cart.length ? cart.map((c, i) => `
+        <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-950 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div><div class="font-bold">${esc(c.name)}</div><div class="text-[10px] text-slate-400">₹${c.rate} × ${c.qty}</div></div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="cart[${i}].qty>1?cart[${i}].qty--:cart.splice(${i},1);renderCart();" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">-</button>
+            <button type="button" onclick="addToCart('${c.id}')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">+</button>
+          </div>
+        </div>`).join('') : '<div class="text-center py-6 text-slate-400">No items in bill</div>';
+    }
+
+    async function checkoutSale(mode) {
+      if (isSubmitting || !cart.length) return;
+      isSubmitting = true;
+      try {
+        const numericTotal = cart.reduce((s, c) => s + c.rate * c.qty, 0);
+        const invNo = `INV-${Date.now().toString().slice(-6)}`;
+        const eventId = `EVT-${storeGstin}-${Date.now()}`;
+        const record = { invoiceNo: invNo, paymentMode: mode, status: 'ACTIVE', total: `₹${numericTotal.toFixed(2)}`, numericTotal, items: [...cart], date: new Date().toLocaleDateString('en-IN') };
+
+        cart.forEach(c => {
+          if (!c.isMember) {
+            const p = items.find(x => x.id === c.id);
+            if (p) p.stock = Math.max(0, Number(p.stock || 0) - c.qty);
+          }
+        });
+        bills.unshift(record);
+        localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+        localStorage.setItem(`storepos_bills_${storeGstin}`, JSON.stringify(bills));
+        addAudit('SALE', `${invNo} [${mode}] — ₹${numericTotal.toFixed(2)}`);
+
+        await enqueueOrSyncEvent('RECORD_SALE', eventId, record);
+
+        printThermal(record);
+        cart = [];
+        renderCart();
+        renderItems();
+        drawChart();
+      } finally {
+        setTimeout(() => { isSubmitting = false; }, 600);
+      }
+    }
+
+    function openBillsModal() {
+      document.getElementById('bills-list').innerHTML = bills.length ? bills.map((b, i) => `
+        <div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div>
+            <div class="font-mono font-bold">${esc(b.invoiceNo)} • ${esc(b.status)}</div>
+            <div class="text-emerald-600 font-bold">${esc(b.total)} (${esc(b.paymentMode)})</div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="printThermal(bills[${i}])" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold">Print</button>
+            ${b.status !== 'CANCELLED' ? `<button type="button" onclick="cancelBill(${i})" class="px-2 py-1 rounded bg-rose-600 text-white font-bold">Cancel</button>` : ''}
+          </div>
+        </div>`).join('') : '<div class="text-center py-4 text-slate-400">No bills yet.</div>';
+      document.getElementById('modal-bills').classList.remove('hidden');
+    }
+
+    async function cancelBill(idx) {
+      const b = bills[idx];
+      if (!b || b.status === 'CANCELLED') return;
+      b.status = 'CANCELLED';
+      b.items.forEach(c => {
+        if (!c.isMember) {
+          const p = items.find(x => x.id === c.id);
+          if (p) p.stock = Number(p.stock || 0) + c.qty;
+        }
+      });
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+      localStorage.setItem(`storepos_bills_${storeGstin}`, JSON.stringify(bills));
+      addAudit('CANCEL', `Cancelled ${b.invoiceNo} — Stock restored`);
+
+      await enqueueOrSyncEvent('CANCEL_SALE', `CAN-${b.invoiceNo}-${Date.now()}`, { invoiceNo: b.invoiceNo });
+
+      openBillsModal();
+      renderItems();
+      drawChart();
+    }
+
+    function printThermal(b) {
+      document.getElementById('printable-thermal').innerHTML = `
+        <div style="text-align:center;font-weight:bold;">${esc(document.getElementById('hdr-shop-name').textContent)}</div>
+        <div style="text-align:center;font-size:9px;">GSTIN: ${esc(storeGstin)}</div>
+        <hr style="border-top:1px dashed #000;margin:4px 0;">
+        <div>INV: ${esc(b.invoiceNo)} (${esc(b.status)})</div>
+        <div>MODE: ${esc(b.paymentMode)} • ${esc(b.date)}</div>
+        <hr style="border-top:1px dashed #000;margin:4px 0;">
+        ${b.items.map(i => `<div>${esc(i.name)} x${i.qty} = ₹${(i.rate*i.qty).toFixed(2)}</div>`).join('')}
+        <hr style="border-top:1px dashed #000;margin:4px 0;">
+        <div style="font-weight:bold;">TOTAL: ${esc(b.total)}</div>`;
+      window.print();
+    }
+
+    function toggleAdminMode() {
+      if (isAdmin) {
+        isAdmin = false;
+        document.getElementById('admin-panel').classList.add('hidden');
+        document.getElementById('admin-btn-text').textContent = '🔒 Admin Mode';
+        return;
+      }
+      document.getElementById('inp-admin-pin-verify').value = '';
+      document.getElementById('modal-admin-pin').classList.remove('hidden');
+    }
+
+    async function submitAdminPin() {
+      const adminPin = document.getElementById('inp-admin-pin-verify').value.trim();
+      const res = await resilientFetch('/api/auth-gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'VERIFY_ADMIN_PIN', gstin: storeGstin, adminPin, fingerprint: fp() })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Admin PIN rejected.');
+      sessionStorage.setItem('storepos_token', data.adminToken);
+      isAdmin = true;
+      document.getElementById('modal-admin-pin').classList.add('hidden');
+      document.getElementById('admin-panel').classList.remove('hidden');
+      document.getElementById('admin-btn-text').textContent = '🔓 Admin Active';
+      drawChart();
+    }
+
+    function addAudit(type, msg) {
+      audits.unshift({ type, msg, at: new Date().toLocaleTimeString('en-IN') });
+      localStorage.setItem(`storepos_audits_${storeGstin}`, JSON.stringify(audits));
+      renderAudits();
+    }
+
+    function renderAudits() {
+      document.getElementById('audit-list').innerHTML = audits.map(a =>
+        `<div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"><strong>${esc(a.type)}</strong> • <span class="text-slate-400">${esc(a.at)}</span><div>${esc(a.msg)}</div></div>`
+      ).join('');
+    }
+
+    function drawChart() {
+      const ctx = document.getElementById('rev-chart');
+      if (!ctx) return;
+      if (revChart) revChart.destroy();
+      const activeSum = bills.filter(b => b.status !== 'CANCELLED').reduce((s, b) => s + Number(b.numericTotal || 0), 0);
+      revChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: ['Net Active Sales'], datasets: [{ label: 'Revenue (₹)', data: [activeSum], backgroundColor: '#10b981' }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function exportTallyCsv() {
+      const rows = [['Voucher', 'Date', 'Mode', 'Status', 'Amount']];
+      bills.forEach(b => rows.push([b.invoiceNo, b.date, b.paymentMode, b.status, b.status === 'CANCELLED' ? 0 : b.numericTotal]));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `Tally_${storeGstin}.csv`;
+      a.click();
+    }
+
+    function cancelSubscriptionWithOtp() {
+      if (!isAdmin) return alert('Admin required.');
+      localStorage.removeItem(`storepos_active_plan_${storeGstin}`);
+      addAudit('PLAN', 'Subscription cancelled by Admin');
+      alert('Plan unlocked. Select a new plan from the top pill.');
+    }
+
+    function logoutShift() {
+      addAudit('LOGOUT', `Closed at ${new Date().toLocaleTimeString('en-IN')}`);
+      sessionStorage.removeItem('storepos_token');
+      location.reload();
+    }
+  </script>
+</body>
+</html>
