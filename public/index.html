@@ -17,6 +17,10 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #64748b66; border-radius: 9999px; }
     .thermal-box { font-family: 'Courier New', Courier, monospace; color: #000; background: #fff; }
+    .aspect-card { aspect-ratio: 4 / 3; }
+    @media (min-width: 640px) {
+      .aspect-card { aspect-ratio: auto; }
+    }
     @media print {
       body * { visibility: hidden !important; }
       #printable-thermal, #printable-thermal * { visibility: visible !important; }
@@ -285,7 +289,7 @@
     </div>
   </section>
 
-  <!-- MAIN POS & ADMIN WORKSPACE (Full-screen width & responsive height) -->
+  <!-- MAIN POS & ADMIN WORKSPACE -->
   <main id="view-main" class="hidden flex-1 w-full max-w-none mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
     <div id="catalog-col" class="lg:col-span-7 xl:col-span-8 space-y-3">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center justify-between">
@@ -353,12 +357,12 @@
       </div>
     </div>
 
-    <!-- ADMIN EXECUTIVE DASHBOARD (Only this is visible when Admin Active) -->
+    <!-- ADMIN EXECUTIVE DASHBOARD -->
     <div id="admin-panel" class="hidden lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-5 text-xs">
       <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
           <h2 class="text-base font-black">Admin Executive Dashboard</h2>
-          <p class="text-xs text-slate-500">Daily sales audit, payment modes, price revision, WhatsApp alerts, supplier reorders, charts & CA Tally report</p>
+          <p class="text-xs text-slate-500">Daily sales audit, payment modes, price/category/scale revision, WhatsApp alerts, supplier reorders, charts & CA Tally report</p>
         </div>
         <div class="flex gap-2 flex-wrap items-center">
           <button type="button" onclick="openPriceEditModal()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black">🏷️ Edit Price</button>
@@ -398,7 +402,7 @@
         </div>
       </div>
 
-      <!-- KPI Summary Cards (Today's Sales & Drawer) -->
+      <!-- KPI Summary Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
           <div class="text-[10px] font-extrabold uppercase text-slate-400">Today Revenue</div>
@@ -493,11 +497,11 @@
     </div>
   </main>
 
-  <!-- ADMIN PRICE EDIT MODAL -->
+  <!-- ADMIN PRICE, CATEGORY & WEIGHT CALCULATOR EDIT MODAL -->
   <div id="modal-price-edit" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
       <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
-        <h3 class="font-black text-sm">🏷️ Revise Product Selling Price</h3>
+        <h3 class="font-black text-sm">🏷️ Edit Price, Category & Scale Toggle</h3>
         <button type="button" onclick="document.getElementById('modal-price-edit').classList.add('hidden')" class="font-bold">✕</button>
       </div>
       <div>
@@ -514,11 +518,18 @@
           <input id="pe-new-rate" type="number" step="any" min="0.01" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono font-bold outline-none">
         </div>
         <div>
-          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Reason / Note</label>
-          <input id="pe-reason" type="text" placeholder="Supplier Cost Revision" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 outline-none">
+          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Product Category</label>
+          <select id="pe-cat-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-semibold outline-none"></select>
         </div>
       </div>
-      <button type="button" onclick="savePriceRevision()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black">Update Price & Log Audit</button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+        <label class="inline-flex items-center gap-2 cursor-pointer font-bold">
+          <input id="pe-weighable-toggle" type="checkbox" class="w-4 h-4 accent-amber-500">
+          <span>Weight / Scale Calculator</span>
+        </label>
+        <input id="pe-reason" type="text" placeholder="Reason (e.g. Price Revision)" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 outline-none">
+      </div>
+      <button type="button" onclick="savePriceRevision()" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black">Save Price, Category & Scale Setting</button>
     </div>
   </div>
 
@@ -917,6 +928,39 @@
       return tokens.every(tok => hay.includes(tok));
     }
 
+    function safeResetTurnstile() {
+      try {
+        if (navigator.onLine && window.turnstile && typeof window.turnstile.reset === 'function') {
+          window.turnstile.reset();
+        }
+      } catch {}
+    }
+
+    function safeGetTurnstileToken() {
+      try {
+        if (navigator.onLine && window.turnstile && typeof window.turnstile.getResponse === 'function') {
+          return window.turnstile.getResponse() || '';
+        }
+      } catch {}
+      return '';
+    }
+
+    async function hashPinLocal(pin) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`STORE_PIN:${String(pin || '').trim()}`));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getAuthBearerToken() {
+      return sessionStorage.getItem('storepos_token') || sessionStorage.getItem('storepos_admin_enc_token') || '';
+    }
+
+    function storeSessionToken(data) {
+      if (data?.token) sessionStorage.setItem('storepos_token', data.token);
+      if (data?.encryptedToken) sessionStorage.setItem('storepos_enc_token', data.encryptedToken);
+      if (data?.adminToken) sessionStorage.setItem('storepos_token', data.adminToken);
+      if (data?.encryptedAdminToken) sessionStorage.setItem('storepos_admin_enc_token', data.encryptedAdminToken);
+    }
+
     function updateNetworkStatusBadge() {
       const el = document.getElementById('hdr-net-badge');
       if (!el) return;
@@ -980,7 +1024,7 @@
       try {
         const resp = await resilientFetch('/api/sync', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionStorage.getItem('storepos_token') || ''}` },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthBearerToken()}` },
           body
         });
         if (!resp.ok && resp.status !== 409) {
@@ -1004,7 +1048,7 @@
         try {
           const resp = await resilientFetch('/api/sync', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionStorage.getItem('storepos_token') || ''}` },
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAuthBearerToken()}` },
             body: item.body
           }, 1);
           if (!resp.ok && resp.status !== 409) remaining.push(item);
@@ -1100,11 +1144,21 @@
     }
 
     function switchToRegistration() {
+      localStorage.removeItem('storepos_last_store');
+      pendingData = {};
       document.getElementById('returning-staff-card').classList.add('hidden');
       document.getElementById('wizard-container').classList.remove('hidden');
+      document.getElementById('inp-gstin').value = '';
+      document.getElementById('inp-shop').value = '';
+      document.getElementById('inp-email').value = '';
+      document.getElementById('inp-wa').value = '';
+      document.getElementById('inp-pass').value = '';
+      document.getElementById('inp-admin-pin-setup').value = '';
+      document.getElementById('inp-staff-pin-setup').value = '';
+      document.getElementById('ans-owner-captcha').value = '';
       document.getElementById('auth-err').textContent = '';
       initCaptchas();
-      if (window.turnstile) window.turnstile.reset();
+      safeResetTurnstile();
       setStep(1);
     }
 
@@ -1170,7 +1224,7 @@
       err.textContent = '';
       if (!document.getElementById('chk-terms').checked) { err.textContent = 'Accept Terms & Conditions to continue.'; return; }
 
-      const turnstileToken = window.turnstile ? window.turnstile.getResponse() : '';
+      const turnstileToken = safeGetTurnstileToken();
       try {
         const res = await resilientFetch('/api/auth-gate', {
           method: 'POST',
@@ -1191,14 +1245,14 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          if (window.turnstile) window.turnstile.reset();
+          safeResetTurnstile();
           err.textContent = data.error || 'Could not dispatch OTP.';
           return;
         }
         document.getElementById('lbl-otp-email').textContent = pendingData.email;
         setStep(4);
       } catch (e) {
-        if (window.turnstile) window.turnstile.reset();
+        safeResetTurnstile();
         err.textContent = e.message || 'Network error sending OTP.';
       }
     }
@@ -1223,8 +1277,9 @@
         const data = await res.json();
         if (!res.ok) { err.textContent = data.error || 'OTP invalid.'; return; }
 
-        sessionStorage.setItem('storepos_token', data.token);
+        storeSessionToken(data);
         storeGstin = data.gstin;
+        const adminPinHash = pendingData.setupPin ? await hashPinLocal(pendingData.setupPin) : '';
         localStorage.setItem('storepos_last_store', JSON.stringify({
           gstin: storeGstin,
           shopName: pendingData.shopName,
@@ -1233,7 +1288,8 @@
           vertical: selectedVertical,
           customVerticalName: pendingData.customVerticalName || '',
           customCats: VERTICAL_CATS.custom,
-          customMode
+          customMode,
+          adminPinHash
         }));
         prepareSelectiveSetupPicker();
         document.getElementById('view-auth').classList.add('hidden');
@@ -1362,19 +1418,29 @@
       if (!staffName || !/^\d{6}$/.test(staffPin)) return alert('Enter staff name and 6-digit PIN.');
       if (ans !== capA + capB) return alert('Human verification failed.');
 
-      const turnstileToken = window.turnstile ? window.turnstile.getResponse() : '';
-      const res = await resilientFetch('/api/auth-gate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'STAFF_LOGIN', gstin: saved.gstin, staffPin, turnstileToken, fingerprint: fp() })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (window.turnstile) window.turnstile.reset();
-        return alert(data.error || 'Staff login failed.');
+      const turnstileToken = safeGetTurnstileToken();
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'STAFF_LOGIN', gstin: saved.gstin, staffPin, turnstileToken, fingerprint: fp() })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          safeResetTurnstile();
+          const msg = res.status === 429
+            ? (data.error || 'Too many PIN attempts. Please wait before retrying.')
+            : (res.status === 401 ? 'Incorrect 6-digit Staff PIN. Please check your PIN and try again.' : (data.error || 'Staff login failed.'));
+          return alert(msg);
+        }
+        storeSessionToken(data);
+      } catch (e) {
+        if (navigator.onLine) {
+          safeResetTurnstile();
+          return alert(e.message || 'Staff login failed.');
+        }
       }
 
-      sessionStorage.setItem('storepos_token', data.token);
       storeGstin = saved.gstin;
       selectedVertical = saved.vertical || 'fmcg';
       customMode = saved.customMode || 'customer_membership';
@@ -1448,7 +1514,7 @@
       const p = (localStorage.getItem(`storepos_active_plan_${storeGstin}`) || selectedPlan).toUpperCase();
       document.getElementById('hdr-plan-pill').textContent = `${p} Plan`;
       const modeBadge = document.getElementById('hdr-mode-badge');
-      if (modeBadge) modeBadge.textContent = p === 'TRIAL' ? 'TRIAL / DEMO' : `${p} ACTIVE`;
+      if (modeBadge) modeBadge.textContent = p === 'TRIAL' ? 'TRIAL / DEMO' : 'PAID / LIVE';
       saveQueue(getQueue());
       flushQueuedEvents();
       renderTabs();
@@ -1466,6 +1532,12 @@
       ).join('');
     }
 
+    function isItemWeighable(item) {
+      if (item.weighable === false) return false;
+      if (item.weighable === true) return true;
+      return /atta|oil|rice|sugar|dal|katli|ladoo|cake|putty|emulsion|screw|kg|l/i.test(`${item.name} ${item.unit || ''}`);
+    }
+
     function renderItems() {
       const q = document.getElementById('inp-search').value.trim();
       const list = items.filter(i =>
@@ -1475,13 +1547,13 @@
       document.getElementById('items-grid').innerHTML = list.map(i => {
         const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
         const isLow = !isMember && Number(i.stock || 0) <= 5;
-        const canWeigh = !isMember && Boolean(i.weighable || /atta|oil|rice|sugar|dal|katli|ladoo|cake|putty|emulsion|screw|kg|l/i.test(`${i.name} ${i.unit || ''}`));
+        const canWeigh = !isMember && isItemWeighable(i);
         const subMeta = isMember
           ? `Joined: ${esc(i.joiningDate || '-')} • ${Number(i.durationMonths || 1)} Mo`
           : `${esc(i.supplier || 'Store Stock')} • Stock: ${Number(i.stock || 0)} ${esc(i.unit || 'pc')}`;
         const disabled = !isMember && Number(i.stock || 0) <= 0;
         return `
-          <div class="bg-white dark:bg-slate-900 border ${isLow ? 'border-rose-500 bg-rose-500/5' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+          <div class="aspect-card bg-white dark:bg-slate-900 border ${isLow ? 'border-rose-500 bg-rose-500/5' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 flex flex-col justify-between gap-2">
             <div>
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[10px] font-mono text-slate-400">${esc(i.cat)}</span>
@@ -1560,7 +1632,7 @@
       const calc = getScaleCalculation();
       if (calc.kgQty <= 0 || calc.price <= 0) return alert('Enter a valid weight or rupee amount.');
       const availStock = Number(scaleTargetItem.stock || 0);
-      const existingQty = cart.filter(c => c.id === scaleTargetItem.id).reduce((s, c) => s + Number(c.qty || 0), 0);
+      const existingQty = getAllocatedCartStock(scaleTargetItem.id);
       if (existingQty + calc.kgQty > availStock + 0.0001) {
         return alert(`Insufficient stock (${availStock} available).`);
       }
@@ -1576,7 +1648,6 @@
       renderCart();
     }
 
-    // Add Entry Modal + Fast Keyword Matching Preview
     function openAddItemModal() {
       const isCustom = selectedVertical === 'custom';
       const isMember = isCustom && customMode === 'customer_membership';
@@ -1624,7 +1695,6 @@
       refreshAdminDashboard();
     }
 
-    // Quick Stock / Price Modal with multi-keyword search
     function openQuickStockModal() {
       document.getElementById('qs-keyword-search').value = '';
       filterQuickStockOptions();
@@ -1670,11 +1740,13 @@
       refreshAdminDashboard();
     }
 
-    // Admin Dedicated Price Edit Modal
+    // Admin Dedicated Price, Category & Scale Calculator Edit Modal
     function openPriceEditModal() {
       if (!isAdmin) return alert('Admin required.');
+      const cats = VERTICAL_CATS[selectedVertical] || ['General'];
+      document.getElementById('pe-cat-select').innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       document.getElementById('pe-search').value = '';
-      document.getElementById('pe-reason').value = 'Supplier Cost Revision';
+      document.getElementById('pe-reason').value = 'Price Revision';
       filterPriceEditSelect();
       document.getElementById('modal-price-edit').classList.remove('hidden');
     }
@@ -1684,7 +1756,7 @@
       const list = items.filter(i => matchesAllKeywords(`${i.name} ${i.cat} ${i.supplier || ''}`, q));
       const sel = document.getElementById('pe-item-select');
       sel.innerHTML = list.length
-        ? list.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (Current: ₹${Number(i.rate).toFixed(2)})</option>`).join('')
+        ? list.map(i => `<option value="${esc(i.id)}">${esc(i.name)} (₹${Number(i.rate).toFixed(2)} • ${esc(i.cat)})</option>`).join('')
         : `<option value="">No matching items</option>`;
       syncPriceEditForm();
     }
@@ -1692,7 +1764,14 @@
     function syncPriceEditForm() {
       const id = document.getElementById('pe-item-select').value;
       const p = items.find(x => x.id === id);
-      document.getElementById('pe-new-rate').value = p ? Number(p.rate) : '';
+      if (p) {
+        document.getElementById('pe-new-rate').value = Number(p.rate);
+        document.getElementById('pe-cat-select').value = p.cat || (VERTICAL_CATS[selectedVertical] || ['General'])[0];
+        document.getElementById('pe-weighable-toggle').checked = isItemWeighable(p);
+      } else {
+        document.getElementById('pe-new-rate').value = '';
+        document.getElementById('pe-weighable-toggle').checked = false;
+      }
     }
 
     function savePriceRevision() {
@@ -1700,27 +1779,81 @@
       const id = document.getElementById('pe-item-select').value;
       const p = items.find(x => x.id === id);
       const newRate = Number(document.getElementById('pe-new-rate').value);
+      const nextCat = document.getElementById('pe-cat-select').value;
+      const nextWeighable = Boolean(document.getElementById('pe-weighable-toggle').checked);
       const reason = (document.getElementById('pe-reason').value || 'Price Revision').trim();
       if (!p || !Number.isFinite(newRate) || newRate <= 0) return alert('Select a product and enter a valid selling rate.');
 
       const oldRate = Number(p.rate || 0);
       p.rate = newRate;
+      if (nextCat) p.cat = nextCat;
+      p.weighable = nextWeighable;
       localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
-      addAudit('PRICE EDIT', `${p.name}: ₹${oldRate.toFixed(2)} → ₹${newRate.toFixed(2)} (${reason})`);
+      addAudit('PRICE EDIT', `${p.name}: ₹${oldRate.toFixed(2)} → ₹${newRate.toFixed(2)} | Cat: ${p.cat} | Scale: ${nextWeighable ? 'ON' : 'OFF'} (${reason})`);
       document.getElementById('modal-price-edit').classList.add('hidden');
+      renderTabs();
       renderItems();
       refreshAdminDashboard();
+    }
+
+    function getAllocatedCartStock(itemId, excludeCartIdx = -1) {
+      return cart.reduce((sum, line, idx) => {
+        if (idx === excludeCartIdx || line.id !== itemId || line.isMember) return sum;
+        const unitDed = line.stockDeductionQty !== undefined ? Number(line.stockDeductionQty) : Number(line.qty || 0);
+        return sum + unitDed;
+      }, 0);
     }
 
     function addToCart(id) {
       const p = items.find(x => x.id === id);
       if (!p) return;
       const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
-      const ex = cart.find(c => c.id === id && !c.stockDeductionQty);
-      const nextQty = (ex ? ex.qty : 0) + 1;
-      if (!isMember && nextQty > Number(p.stock || 0)) return alert('Insufficient stock (0 floor).');
-      if (ex) ex.qty = nextQty;
-      else cart.push({ id: p.id, name: p.name, rate: Number(p.rate), qty: 1, stockDeductionQty: 1, isMember, joiningDate: p.joiningDate, durationMonths: p.durationMonths });
+      const availStock = Number(p.stock || 0);
+      if (!isMember && availStock <= 0) return alert('Insufficient stock (0 floor).');
+
+      const exIdx = cart.findIndex(c => c.id === id && !c.isScaleLine);
+      if (exIdx >= 0) {
+        const currentAllocated = getAllocatedCartStock(id);
+        if (!isMember && currentAllocated + 1 > availStock + 0.0001) {
+          return alert(`Insufficient stock (${availStock} available).`);
+        }
+        cart[exIdx].qty = Number(cart[exIdx].qty || 0) + 1;
+        cart[exIdx].stockDeductionQty = Number(cart[exIdx].qty);
+      } else {
+        cart.push({
+          id: p.id,
+          name: p.name,
+          rate: Number(p.rate),
+          qty: 1,
+          stockDeductionQty: 1,
+          isMember,
+          isScaleLine: false,
+          joiningDate: p.joiningDate,
+          durationMonths: p.durationMonths
+        });
+      }
+      renderCart();
+    }
+
+    function updateCartLineQty(idx, delta) {
+      const line = cart[idx];
+      if (!line) return;
+      const p = items.find(x => x.id === line.id);
+      const isMember = Boolean(line.isMember);
+      const nextQty = Number(line.qty || 0) + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+        renderCart();
+        return;
+      }
+      if (!isMember && p && !line.isScaleLine) {
+        const otherAllocated = getAllocatedCartStock(line.id, idx);
+        if (otherAllocated + nextQty > Number(p.stock || 0) + 0.0001) {
+          return alert(`Insufficient stock (${Number(p.stock || 0)} available).`);
+        }
+        line.stockDeductionQty = nextQty;
+      }
+      line.qty = nextQty;
       renderCart();
     }
 
@@ -1751,8 +1884,8 @@
         <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-950 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
           <div><div class="font-bold">${esc(c.name)}</div><div class="text-[10px] text-slate-400">₹${Number(c.rate).toFixed(2)} × ${c.qty}</div></div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="cart[${i}].qty>1?cart[${i}].qty--:cart.splice(${i},1);renderCart();" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">-</button>
-            <button type="button" onclick="cart[${i}].qty=Number(cart[${i}].qty)+1;renderCart();" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">+</button>
+            <button type="button" onclick="updateCartLineQty(${i}, -1)" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">-</button>
+            <button type="button" onclick="updateCartLineQty(${i}, 1)" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-bold">+</button>
           </div>
         </div>`).join('') : '<div class="text-center py-4 text-slate-400">No items in bill</div>';
     }
@@ -1790,6 +1923,23 @@
       if (mode === 'KHATA' && !storeSettings.khataEnabled) {
         return alert('Khata / Credit Billing is turned OFF in Admin settings.');
       }
+
+      // Guard against negative or over-allocated stock before recording bill
+      const stockNeededById = new Map();
+      for (const c of cart) {
+        if (!c.isMember) {
+          const ded = Number(c.stockDeductionQty ?? c.qty ?? 0);
+          stockNeededById.set(c.id, Number((stockNeededById.get(c.id) || 0) + ded));
+        }
+      }
+      for (const [id, needed] of stockNeededById.entries()) {
+        const p = items.find(x => x.id === id);
+        const avail = Number(p?.stock || 0);
+        if (!p || needed > avail + 0.0001) {
+          return alert(`Insufficient stock for "${p?.name || id}" (Available: ${avail}, Requested: ${needed}).`);
+        }
+      }
+
       isSubmitting = true;
       try {
         const calc = computeBillBreakdown();
@@ -1821,13 +1971,10 @@
           dayKey: getLocalDayKey(now)
         };
 
-        cart.forEach(c => {
-          if (!c.isMember) {
-            const p = items.find(x => x.id === c.id);
-            const ded = Number(c.stockDeductionQty ?? c.qty ?? 0);
-            if (p) p.stock = Math.max(0, Number((Number(p.stock || 0) - ded).toFixed(3)));
-          }
-        });
+        for (const [id, needed] of stockNeededById.entries()) {
+          const p = items.find(x => x.id === id);
+          if (p) p.stock = Math.max(0, Number((Number(p.stock || 0) - needed).toFixed(3)));
+        }
         bills.unshift(record);
         saveLast5Bills();
         localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
@@ -1980,7 +2127,6 @@
       window.print();
     }
 
-    // WhatsApp Engine (Night Closing, Morning Stock, Low Stock & Supplier Order)
     function openWhatsAppEngineModal(templateKey = 'low_stock') {
       const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
       document.getElementById('wa-target-phone').value = (meta.waPhone || '9876543210').replace(/\D/g, '').slice(0, 10);
@@ -2029,7 +2175,6 @@
       window.open(url, '_blank', 'noopener');
     }
 
-    // Morning Cash Drawer (Notes & Coins)
     function openCashDrawerModal() {
       const notesBox = document.getElementById('drawer-notes-rows');
       const coinsBox = document.getElementById('drawer-coins-rows');
@@ -2222,14 +2367,36 @@
 
     async function submitAdminPin() {
       const adminPin = document.getElementById('inp-admin-pin-verify').value.trim();
-      const res = await resilientFetch('/api/auth-gate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'VERIFY_ADMIN_PIN', gstin: storeGstin, adminPin, fingerprint: fp() })
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || 'Admin PIN rejected.');
-      sessionStorage.setItem('storepos_token', data.adminToken);
+      if (!/^\d{8}$/.test(adminPin)) {
+        return alert('Incorrect Admin PIN format. Enter your 8-digit Admin PIN.');
+      }
+
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'VERIFY_ADMIN_PIN', gstin: storeGstin, adminPin, fingerprint: fp() })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = res.status === 429
+            ? (data.error || 'Too many Admin PIN attempts. Please wait before retrying.')
+            : (res.status === 401 ? 'Incorrect 8-digit Admin PIN. Please try again.' : (data.error || 'Admin PIN rejected.'));
+          return alert(msg);
+        }
+        storeSessionToken(data);
+      } catch (e) {
+        if (navigator.onLine) {
+          return alert(e.message || 'Admin PIN verification failed.');
+        }
+        const savedMeta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+        const enteredHash = await hashPinLocal(adminPin);
+        if (!savedMeta.adminPinHash || savedMeta.adminPinHash !== enteredHash) {
+          return alert('Incorrect 8-digit Admin PIN for offline unlock.');
+        }
+        addAudit('OFFLINE ADMIN', 'Unlocked Admin Dashboard in offline mode');
+      }
+
       isAdmin = true;
       document.getElementById('modal-admin-pin').classList.add('hidden');
       setAdminDashboardVisibility(true);
@@ -2468,6 +2635,8 @@
     function logoutShift() {
       addAudit('LOGOUT', `Closed at ${format24HourClock()}`);
       sessionStorage.removeItem('storepos_token');
+      sessionStorage.removeItem('storepos_enc_token');
+      sessionStorage.removeItem('storepos_admin_enc_token');
       location.reload();
     }
   </script>
