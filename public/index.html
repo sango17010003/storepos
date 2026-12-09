@@ -183,15 +183,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" onclick="pickVertical('fmcg')" id="vbtn-fmcg" class="p-3 rounded-xl border-2 border-emerald-600 bg-emerald-500/10 text-left">
             <div class="font-black">🧺 FMCG & Grocery</div>
-            <div class="text-[10px] text-slate-500">Pick items from 500 preset goods</div>
+            <div class="text-[10px] text-slate-500">500 FMCG items in library</div>
           </button>
           <button type="button" onclick="pickVertical('sweets')" id="vbtn-sweets" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
             <div class="font-black">🍰 Sweets & Bakery</div>
-            <div class="text-[10px] text-slate-500">Pick items from 250 Mithai & Bakery goods</div>
+            <div class="text-[10px] text-slate-500">250 Sweets & Bakery items in library</div>
           </button>
           <button type="button" onclick="pickVertical('hardware_paint')" id="vbtn-hardware_paint" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
             <div class="font-black">🛠️ Hardware, Sanitary & Paints</div>
-            <div class="text-[10px] text-slate-500">Pick items from 400 Hardware & Paint goods</div>
+            <div class="text-[10px] text-slate-500">400 Hardware & Paint items in library</div>
           </button>
           <button type="button" onclick="pickVertical('custom')" id="vbtn-custom" class="p-3 rounded-xl border border-slate-300 dark:border-slate-700 text-left">
             <div class="font-black">✨ Custom Store</div>
@@ -247,7 +247,7 @@
         <input id="inp-otp-code" type="text" maxlength="8" inputmode="numeric" placeholder="8-Digit OTP" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-center text-lg tracking-widest font-mono font-black outline-none">
         <div class="flex gap-2">
           <button type="button" onclick="toStep3()" class="w-1/3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
-          <button type="button" onclick="verifyOtpAndShowPlans()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Verify & Choose Catalog →</button>
+          <button type="button" onclick="verifyOtpAndShowPlans()" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 text-white font-black shadow">Verify & Choose Plan →</button>
         </div>
       </div>
 
@@ -255,27 +255,12 @@
     </div>
   </section>
 
-  <!-- SELECTIVE STARTER CATALOG + SUBSCRIPTION PLANS VIEW -->
-  <section id="view-plans" class="hidden w-full max-w-7xl mx-auto px-4 py-6 my-auto space-y-6 text-xs">
+  <!-- POST-OTP STEP 1: PLAN SELECTION VIEW -->
+  <section id="view-plans" class="hidden w-full max-w-6xl mx-auto px-4 py-6 my-auto space-y-6 text-xs">
     <div class="text-center space-y-1">
-      <h2 class="text-2xl font-black">Select Your Starter Goods & Plan</h2>
-      <p class="text-slate-500 dark:text-slate-400">Check only the items you want to start with so your counter stays lightweight and fast.</p>
-    </div>
-
-    <!-- Lightweight Selective Item Picker -->
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div class="font-black text-sm">🧺 Choose Goods to Load into Store (<span id="setup-selected-count" class="text-emerald-600">0</span> selected)</div>
-          <div class="text-[11px] text-slate-500">Only checked items are added. You can open "Select from Library" in Admin anytime to add more.</div>
-        </div>
-        <div class="flex gap-2 items-center flex-wrap">
-          <input id="inp-setup-search" type="text" oninput="renderSetupPicker()" placeholder="Filter preset goods (keywords)..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs outline-none">
-          <button type="button" onclick="toggleAllSetupPicker(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Select Visible</button>
-          <button type="button" onclick="toggleAllSetupPicker(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Clear All</button>
-        </div>
-      </div>
-      <div id="setup-picker-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+      <div class="text-[11px] font-extrabold uppercase text-emerald-600">Step A of 2 After OTP • Plan Selection</div>
+      <h2 class="text-2xl font-black">Choose Your StorePOS Plan</h2>
+      <p class="text-slate-500 dark:text-slate-400">Select a plan first, then on the next page choose your store products.</p>
     </div>
 
     <div id="plan-cards-wrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
@@ -285,6 +270,35 @@
     </div>
     <div class="flex justify-between items-center">
       <button type="button" onclick="backFromPlans()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back</button>
+      <button type="button" onclick="proceedFromPlanToProductSelection()" class="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black shadow-lg">Next: Select Products →</button>
+    </div>
+  </section>
+
+  <!-- POST-OTP STEP 2: SELECTIVE PRODUCT SELECTION VIEW -->
+  <section id="view-product-setup" class="hidden w-full max-w-6xl mx-auto px-4 py-6 my-auto space-y-6 text-xs">
+    <div class="text-center space-y-1">
+      <div class="text-[11px] font-extrabold uppercase text-indigo-600">Step B of 2 After OTP • Product Selection (<span id="setup-category-label" class="uppercase">FMCG</span>)</div>
+      <h2 class="text-2xl font-black">Choose Products for Your Store</h2>
+      <p class="text-slate-500 dark:text-slate-400">Check only the items you want now so your counter stays lightweight. You can add more anytime from Admin.</p>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-black text-sm">🧺 Selected Goods (<span id="setup-selected-count" class="text-emerald-600">0</span> checked)</div>
+          <div class="text-[11px] text-slate-500">Only checked items are added to your store catalog.</div>
+        </div>
+        <div class="flex gap-2 items-center flex-wrap">
+          <input id="inp-setup-search" type="text" oninput="renderSetupPicker()" placeholder="Filter category goods (keywords)..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs outline-none">
+          <button type="button" onclick="toggleAllSetupPicker(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Select Visible</button>
+          <button type="button" onclick="toggleAllSetupPicker(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Clear All</button>
+        </div>
+      </div>
+      <div id="setup-picker-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+    </div>
+
+    <div class="flex justify-between items-center">
+      <button type="button" onclick="backToPlanSelection()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">← Back to Plans</button>
       <button type="button" onclick="activatePlanAndLaunch()" class="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black shadow-lg">Activate & Open Counter →</button>
     </div>
   </section>
@@ -362,7 +376,7 @@
       <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
           <h2 class="text-base font-black">Admin Executive Dashboard</h2>
-          <p class="text-xs text-slate-500">Daily sales audit, payment modes, library picker, price/category/scale revision, WhatsApp alerts, supplier reorders, charts & CA Tally report</p>
+          <p class="text-xs text-slate-500">Daily sales audit, payment modes, category library picker, supplier orders, charts, CA Tally & account controls</p>
         </div>
         <div class="flex gap-2 flex-wrap items-center">
           <button type="button" onclick="openAdminLibraryModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black">📚 Select from Library</button>
@@ -372,8 +386,16 @@
           <button type="button" onclick="openCsvUploadModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">📥 Bulk CSV Upload</button>
           <button type="button" onclick="exportTallyCsv()" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-bold">📊 Export CA Tally CSV</button>
           <button type="button" onclick="downloadAuditPdf()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">📄 Download Audit PDF</button>
+          <button type="button" onclick="downloadMyDetailsJson()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold">⬇️ Download My Details</button>
           <button type="button" onclick="cancelSubscriptionWithOtp()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold">Cancel Plan (OTP)</button>
+          <button type="button" onclick="openDeleteStoreModal()" class="px-3 py-1.5 rounded-xl bg-red-800 hover:bg-red-700 text-white font-black">🗑️ Delete Store</button>
         </div>
+      </div>
+
+      <!-- Store Deletion Lifecycle Banner -->
+      <div id="store-deletion-status-banner" class="hidden p-3.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 flex flex-wrap items-center justify-between gap-3">
+        <div id="store-deletion-status-text" class="font-bold text-rose-700 dark:text-rose-300"></div>
+        <button type="button" onclick="requestRestartDeletedStore()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">♻️ Request Restart StorePOS</button>
       </div>
 
       <!-- Khata Toggle + Default GST / Discount Settings -->
@@ -467,16 +489,16 @@
         </div>
       </div>
 
-      <!-- Low Stock Alerts & Supplier Reorder Dashboard -->
+      <!-- Low Stock Alerts & Supplier Reorder Dashboard (Grouped by Supplier GSTIN) -->
       <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h3 class="font-black text-sm">🚚 Daily Stock Audit & Supplier Reorder Center</h3>
-            <p class="text-[11px] text-slate-500">Items at or below 5 units are highlighted in red with one-click WhatsApp supplier reorder.</p>
+            <h3 class="font-black text-sm">🚚 Daily Stock Audit & Grouped Supplier Reorder Center</h3>
+            <p class="text-[11px] text-slate-500">Items at or below 5 units are highlighted in red; click "Send All to Supplier" to bundle all items for that Supplier GSTIN into one WhatsApp order.</p>
           </div>
           <div class="flex gap-2 items-center flex-wrap">
             <button type="button" onclick="openWhatsAppEngineModal('low_stock')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-black text-[11px]">🚨 Bulk Low-Stock Alert</button>
-            <input id="inp-admin-stock-search" type="text" oninput="renderAdminStockAudit()" placeholder="Search goods / supplier..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs outline-none">
+            <input id="inp-admin-stock-search" type="text" oninput="renderAdminStockAudit()" placeholder="Search goods / supplier / GSTIN..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs outline-none">
           </div>
         </div>
         <div class="overflow-x-auto max-h-64">
@@ -486,9 +508,9 @@
                 <th class="py-2 pr-3">Item / SKU</th>
                 <th class="py-2 pr-3">Category</th>
                 <th class="py-2 pr-3">Stock</th>
-                <th class="py-2 pr-3">Supplier</th>
+                <th class="py-2 pr-3">Supplier & GSTIN (PK)</th>
                 <th class="py-2 pr-3">Status</th>
-                <th class="py-2 text-right">Reorder</th>
+                <th class="py-2 text-right">Supplier Order</th>
               </tr>
             </thead>
             <tbody id="admin-stock-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
@@ -498,25 +520,44 @@
     </div>
   </main>
 
-  <!-- ADMIN SELECT FROM FULL LIBRARY MODAL (500 FMCG / 250 SWEETS / 400 HARDWARE) -->
+  <!-- DELETE STORE MODAL -->
+  <div id="modal-delete-store" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-rose-500/40 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="font-black text-sm text-rose-600">🗑️ Delete Store — OTP & Grace Lifecycle</h3>
+        <button type="button" onclick="document.getElementById('modal-delete-store').classList.add('hidden')" class="font-bold">✕</button>
+      </div>
+      <p class="text-slate-500 leading-relaxed">
+        1. Admin Email OTP is required.<br>
+        2. After OTP, a <strong>1-day app confirmation</strong> runs in case of accidental staff deletion.<br>
+        3. Then the store enters a <strong>15-day restart window</strong> before permanent removal from the database.
+      </p>
+      <div class="flex gap-2">
+        <button type="button" onclick="requestStoreDeletionOtp()" class="w-1/2 py-2 rounded-xl bg-amber-500 text-slate-950 font-black">Send Admin OTP</button>
+        <button type="button" onclick="downloadMyDetailsJson()" class="w-1/2 py-2 rounded-xl bg-slate-700 text-white font-bold">Download Details First</button>
+      </div>
+      <div>
+        <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Enter 8-Digit Admin Email OTP</label>
+        <input id="inp-delete-store-otp" type="text" maxlength="8" inputmode="numeric" placeholder="8-Digit OTP" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 text-center font-mono font-black outline-none">
+      </div>
+      <button type="button" onclick="confirmStoreDeletionWithOtp()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">Verify OTP & Start 1-Day Confirmation →</button>
+    </div>
+  </div>
+
+  <!-- ADMIN CATEGORY LIBRARY MODAL -->
   <div id="modal-admin-library" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-4xl w-full p-5 space-y-3 text-xs max-h-[90vh] flex flex-col">
       <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
         <div>
-          <h3 class="font-black text-sm">📚 Select Products from Master Library</h3>
-          <p class="text-[11px] text-slate-500">Browse the full preset library (500 FMCG, 250 Sweets, 400 Hardware) and check items to add to your store.</p>
+          <h3 class="font-black text-sm">📚 Select Products from <span id="lib-active-cat-title" class="text-blue-600 uppercase">FMCG</span> Library</h3>
+          <p class="text-[11px] text-slate-500">Only products for your store's category are shown. Check items to add them to your store.</p>
         </div>
         <button type="button" onclick="document.getElementById('modal-admin-library').classList.add('hidden')" class="font-bold">✕</button>
       </div>
 
       <div class="flex flex-wrap gap-2 items-center justify-between">
-        <div class="flex gap-1.5 flex-wrap">
-          <button type="button" id="libtab-fmcg" onclick="switchAdminLibraryVertical('fmcg')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-black">🧺 FMCG (500)</button>
-          <button type="button" id="libtab-sweets" onclick="switchAdminLibraryVertical('sweets')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">🍰 Sweets (250)</button>
-          <button type="button" id="libtab-hardware_paint" onclick="switchAdminLibraryVertical('hardware_paint')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">🛠️ Hardware & Paints (400)</button>
-        </div>
-        <div class="flex gap-2 items-center flex-wrap">
-          <input id="lib-search-input" type="text" oninput="renderAdminLibraryItems()" placeholder="Search keywords (e.g. atta 5, katli, pipe)..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs outline-none">
+        <input id="lib-search-input" type="text" oninput="renderAdminLibraryItems()" placeholder="Search category items (keywords)..." class="flex-1 min-w-[200px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs outline-none">
+        <div class="flex gap-2">
           <button type="button" onclick="toggleVisibleAdminLibrary(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Check Shown</button>
           <button type="button" onclick="toggleVisibleAdminLibrary(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold">Uncheck Shown</button>
         </div>
@@ -526,7 +567,7 @@
 
       <div class="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 pt-3">
         <div class="font-bold text-slate-600 dark:text-slate-300">
-          Checked in Library: <span id="lib-checked-count" class="font-mono text-blue-600 font-black">0</span>
+          Checked Items: <span id="lib-checked-count" class="font-mono text-blue-600 font-black">0</span>
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="document.getElementById('modal-admin-library').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold">Cancel</button>
@@ -578,7 +619,7 @@
       <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
         <div>
           <h3 class="font-black text-sm">💬 Store Owner WhatsApp Automated Alerts Engine</h3>
-          <p class="text-[11px] text-slate-500">Night closing sales, morning stock brief, low-stock alerts & supplier order list.</p>
+          <p class="text-[11px] text-slate-500">Night closing sales, morning stock brief, low-stock alerts & grouped supplier order list.</p>
         </div>
         <button type="button" onclick="document.getElementById('modal-whatsapp-engine').classList.add('hidden')" class="font-bold">✕</button>
       </div>
@@ -591,7 +632,7 @@
         <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Recipient WhatsApp Number (10 Digits)</label>
         <input id="wa-target-phone" type="tel" maxlength="10" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 font-mono font-bold outline-none">
       </div>
-      <textarea id="wa-message-preview" rows="11" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 font-mono text-[11px] outline-none"></textarea>
+      <textarea id="wa-message-preview" rows="12" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 font-mono text-[11px] outline-none"></textarea>
       <div class="flex gap-2">
         <button type="button" onclick="copyWhatsAppTemplate()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-black">Copy Alert Message</button>
         <button type="button" onclick="sendWhatsAppTemplate()" class="w-1/2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">Send via WhatsApp →</button>
@@ -679,7 +720,7 @@
         <h3 class="font-black text-sm">📥 Bulk CSV Goods Upload (Excel Export)</h3>
         <button type="button" onclick="document.getElementById('modal-csv-upload').classList.add('hidden')" class="font-bold">✕</button>
       </div>
-      <p class="text-slate-500">Upload a <strong>.csv</strong> file (saved from Excel) with columns: <code class="font-mono">name,category,rate,stock,unit,supplier</code>.</p>
+      <p class="text-slate-500">Upload a <strong>.csv</strong> file (saved from Excel) with columns: <code class="font-mono">name,category,rate,stock,unit,supplier,supplierGstin,supplierPhone</code>.</p>
       <div class="flex items-center justify-between gap-2">
         <input id="inp-csv-file" type="file" accept=".csv,text/csv" class="text-xs flex-1">
         <button type="button" onclick="downloadSampleCsvTemplate()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold whitespace-nowrap">Sample CSV</button>
@@ -721,9 +762,9 @@
     </div>
   </div>
 
-  <!-- ADD ITEM / CUSTOMER / SUPPLIER MODAL (WITH KEYWORD MATCH HINT) -->
+  <!-- ADD ITEM / CUSTOMER / SUPPLIER MODAL (WITH SUPPLIER WHATSAPP & SUPPLIER GSTIN PRIMARY KEY) -->
   <div id="modal-add-item" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
         <h3 id="modal-add-title" class="font-black text-sm">Add Entry</h3>
         <button type="button" onclick="document.getElementById('modal-add-item').classList.add('hidden')" class="font-bold">✕</button>
@@ -755,14 +796,26 @@
         </div>
       </div>
 
-      <div id="standard-supplier-fields" class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Stock / Quantity</label>
-          <input id="m-stock" type="number" min="0" value="20" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono outline-none">
+      <div id="standard-supplier-fields" class="space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Stock / Quantity</label>
+            <input id="m-stock" type="number" min="0" value="20" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 font-mono outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Supplier / Vendor Name</label>
+            <input id="m-supplier" type="text" placeholder="Vendor Name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 outline-none">
+          </div>
         </div>
-        <div>
-          <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Supplier / Vendor</label>
-          <input id="m-supplier" type="text" placeholder="Vendor Name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 outline-none">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-emerald-600 block mb-1">Supplier GSTIN (Primary Key)</label>
+            <input id="m-supplier-gstin" type="text" maxlength="15" placeholder="23SUPPL1234A1Z5" class="w-full rounded-xl border border-emerald-500/40 bg-slate-50 dark:bg-slate-950 p-2 font-mono uppercase outline-none">
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-emerald-600 block mb-1">Supplier WhatsApp No. (10 Digits)</label>
+            <input id="m-supplier-phone" type="tel" maxlength="15" placeholder="9876543210" class="w-full rounded-xl border border-emerald-500/40 bg-slate-50 dark:bg-slate-950 p-2 font-mono outline-none">
+          </div>
         </div>
       </div>
 
@@ -819,9 +872,9 @@
       </div>
       <ul class="space-y-1.5 text-slate-600 dark:text-slate-300">
         <li>• <strong>Server-Gated Auth & 2FA:</strong> Turnstile + PBKDF2 PINs/passwords + Resend 8-digit OTPs.</li>
-        <li>• <strong>Selective Starter & Admin Library:</strong> Pick items at setup and add from 500 FMCG / 250 Sweets / 400 Hardware anytime via Admin.</li>
-        <li>• <strong>Offline Queue & Last-5 Reprint:</strong> Bill offline with 58mm/70mm roll support and sync on reconnect.</li>
-        <li>• <strong>Weighing Scale & Partial Cancel:</strong> Loose/sweets gram/price scale and partial bill cancellation.</li>
+        <li>• <strong>Plan First, Then Category Products:</strong> Pick your plan first, then check items from your category library.</li>
+        <li>• <strong>Supplier GSTIN PK & WhatsApp Order:</strong> Group items by Supplier GSTIN to send combined WhatsApp orders.</li>
+        <li>• <strong>Safe Store Deletion:</strong> Admin OTP → 1-day mistake confirmation → 15-day restart window.</li>
       </ul>
     </div>
   </div>
@@ -863,40 +916,40 @@
     const PRESET_CATALOGS = (() => {
       const fmcg = [];
       const fBase = [
-        { name: 'Chakki Atta', cat: 'Groceries', rate: 265, unit: 'pack', supp: 'Grain Depot', weighable: true },
-        { name: 'Sunflower Oil', cat: 'Groceries', rate: 145, unit: 'L', supp: 'Oil Mills', weighable: true },
-        { name: 'Masala Noodles', cat: 'Snacks', rate: 56, unit: 'pack', supp: 'Food Hub', weighable: false },
-        { name: 'Strong Tea', cat: 'Beverages', rate: 260, unit: 'pack', supp: 'Tea Agency', weighable: false },
-        { name: 'Dishwash Gel', cat: 'Household', rate: 115, unit: 'pc', supp: 'Home Care', weighable: false }
+        { name: 'Chakki Atta', cat: 'Groceries', rate: 265, unit: 'pack', supp: 'Grain Depot', suppGstin: '23GRNDP0001A1Z1', suppPhone: '9826011101', weighable: true },
+        { name: 'Sunflower Oil', cat: 'Groceries', rate: 145, unit: 'L', supp: 'Oil Mills', suppGstin: '23OILML0002A1Z2', suppPhone: '9826011102', weighable: true },
+        { name: 'Masala Noodles', cat: 'Snacks', rate: 56, unit: 'pack', supp: 'Food Hub', suppGstin: '23FDHUB0003A1Z3', suppPhone: '9826011103', weighable: false },
+        { name: 'Strong Tea', cat: 'Beverages', rate: 260, unit: 'pack', supp: 'Tea Agency', suppGstin: '23TEAAG0004A1Z4', suppPhone: '9826011104', weighable: false },
+        { name: 'Dishwash Gel', cat: 'Household', rate: 115, unit: 'pc', supp: 'Home Care', suppGstin: '23HMCR0005A1Z5', suppPhone: '9826011105', weighable: false }
       ];
       for (let i = 0; i < 500; i++) {
         const b = fBase[i % fBase.length];
-        fmcg.push({ id: `FM-${i + 1}`, name: `${b.name} #${i + 1}`, cat: b.cat, rate: b.rate + (i % 6) * 5, unit: b.unit, stock: i === 2 ? 3 : 20 + (i % 30), supplier: b.supp, weighable: b.weighable });
+        fmcg.push({ id: `FM-${i + 1}`, name: `${b.name} #${i + 1}`, cat: b.cat, rate: b.rate + (i % 6) * 5, unit: b.unit, stock: i === 2 ? 3 : 20 + (i % 30), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable });
       }
 
       const sweets = [];
       const sBase = [
-        { name: 'Kaju Katli', cat: 'Traditional Mithai', rate: 920, unit: 'kg', supp: 'Mithai Kitchen', weighable: true },
-        { name: 'Motichoor Ladoo', cat: 'Traditional Mithai', rate: 440, unit: 'kg', supp: 'Mithai Kitchen', weighable: true },
-        { name: 'Masala Samosa', cat: 'Samosa & Namkeen', rate: 20, unit: 'pc', supp: 'Snack Counter', weighable: false },
-        { name: 'Truffle Cake', cat: 'Cakes & Pastries', rate: 450, unit: 'pc', supp: 'Bakery Supply', weighable: true }
+        { name: 'Kaju Katli', cat: 'Traditional Mithai', rate: 920, unit: 'kg', supp: 'Mithai Kitchen', suppGstin: '23MTHKT0001A1Z1', suppPhone: '9826022201', weighable: true },
+        { name: 'Motichoor Ladoo', cat: 'Traditional Mithai', rate: 440, unit: 'kg', supp: 'Mithai Kitchen', suppGstin: '23MTHKT0001A1Z1', suppPhone: '9826022201', weighable: true },
+        { name: 'Masala Samosa', cat: 'Samosa & Namkeen', rate: 20, unit: 'pc', supp: 'Snack Counter', suppGstin: '23SNKCT0002A1Z2', suppPhone: '9826022202', weighable: false },
+        { name: 'Truffle Cake', cat: 'Cakes & Pastries', rate: 450, unit: 'pc', supp: 'Bakery Supply', suppGstin: '23BKRYP0003A1Z3', suppPhone: '9826022203', weighable: true }
       ];
       for (let i = 0; i < 250; i++) {
         const b = sBase[i % sBase.length];
-        sweets.push({ id: `SW-${i + 1}`, name: `${b.name} Var #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 15, unit: b.unit, stock: i === 1 ? 4 : 15 + (i % 25), supplier: b.supp, weighable: b.weighable });
+        sweets.push({ id: `SW-${i + 1}`, name: `${b.name} Var #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 15, unit: b.unit, stock: i === 1 ? 4 : 15 + (i % 25), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable });
       }
 
       const hwPaint = [];
       const hBase = [
-        { name: 'CPVC Pipe 3m', cat: 'Plumbing & Pipes', rate: 280, unit: 'pc', supp: 'Pipe Depot', weighable: false },
-        { name: 'Drywall Screws', cat: 'Fasteners & Screws', rate: 185, unit: 'pack', supp: 'Hardware Hub', weighable: true },
-        { name: 'Combination Pliers', cat: 'Tools & Sanitary', rate: 295, unit: 'pc', supp: 'Tools Agency', weighable: false },
-        { name: 'Tractor Emulsion', cat: 'Interior & Exterior Paints', rate: 620, unit: 'L', supp: 'Paint Depot', weighable: true },
-        { name: 'Wall Care Putty', cat: 'Putty & Primers', rate: 780, unit: 'pack', supp: 'Building Supply', weighable: true }
+        { name: 'CPVC Pipe 3m', cat: 'Plumbing & Pipes', rate: 280, unit: 'pc', supp: 'Pipe Depot', suppGstin: '23PIPED0001A1Z1', suppPhone: '9826033301', weighable: false },
+        { name: 'Drywall Screws', cat: 'Fasteners & Screws', rate: 185, unit: 'pack', supp: 'Hardware Hub', suppGstin: '23HRDWH0002A1Z2', suppPhone: '9826033302', weighable: true },
+        { name: 'Combination Pliers', cat: 'Tools & Sanitary', rate: 295, unit: 'pc', supp: 'Tools Agency', suppGstin: '23TLSAG0003A1Z3', suppPhone: '9826033303', weighable: false },
+        { name: 'Tractor Emulsion', cat: 'Interior & Exterior Paints', rate: 620, unit: 'L', supp: 'Paint Depot', suppGstin: '23PNTDP0004A1Z4', suppPhone: '9826033304', weighable: true },
+        { name: 'Wall Care Putty', cat: 'Putty & Primers', rate: 780, unit: 'pack', supp: 'Building Supply', suppGstin: '23BLDSP0005A1Z5', suppPhone: '9826033305', weighable: true }
       ];
       for (let i = 0; i < 400; i++) {
         const b = hBase[i % hBase.length];
-        hwPaint.push({ id: `HP-${i + 1}`, name: `${b.name} Spec #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 20, unit: b.unit, stock: i === 3 ? 2 : 18 + (i % 28), supplier: b.supp, weighable: b.weighable });
+        hwPaint.push({ id: `HP-${i + 1}`, name: `${b.name} Spec #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 20, unit: b.unit, stock: i === 3 ? 2 : 18 + (i % 28), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable });
       }
 
       return { fmcg, sweets, hardware_paint: hwPaint, custom: [] };
@@ -910,7 +963,6 @@
     };
 
     let selectedVertical = 'fmcg';
-    let adminLibVertical = 'fmcg';
     let selectedPlan = 'growth';
     let selectedWa = 'mini';
     let customMode = 'customer_membership';
@@ -925,6 +977,7 @@
     let bills = [];
     let last5Bills = [];
     let audits = [];
+    let deletionLifecycle = null;
     let drawerState = { openingFloat: 0, notes: {}, coins: {}, date: getLocalDayKey() };
     let storeSettings = { khataEnabled: true, defaultGstPct: 0, defaultDiscountPct: 0, paperSize: '58mm' };
     let scaleTargetItem = null;
@@ -1141,6 +1194,53 @@
       if (s2) s2.textContent = txt;
     }
 
+    function checkDeletionLifecycleExpiry() {
+      if (!storeGstin) return;
+      const raw = localStorage.getItem(`storepos_deletion_${storeGstin}`);
+      if (!raw) { deletionLifecycle = null; renderDeletionBanner(); return; }
+      try {
+        const rec = JSON.parse(raw);
+        if (!rec || !rec.otpVerifiedAt) { deletionLifecycle = null; renderDeletionBanner(); return; }
+        const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+        const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
+        const graceStartAt = rec.otpVerifiedAt + ONE_DAY_MS;
+        const permanentDeleteAt = graceStartAt + FIFTEEN_DAYS_MS;
+        const now = Date.now();
+
+        if (now >= permanentDeleteAt) {
+          localStorage.removeItem(`storepos_deletion_${storeGstin}`);
+          localStorage.removeItem(`storepos_items_${storeGstin}`);
+          localStorage.removeItem(`storepos_bills_${storeGstin}`);
+          localStorage.removeItem(`storepos_last5_${storeGstin}`);
+          localStorage.removeItem(`storepos_audits_${storeGstin}`);
+          deletionLifecycle = null;
+          addAudit('PERMANENT PURGE', '15-day retention window elapsed after 1-day confirmation');
+        } else {
+          deletionLifecycle = { ...rec, graceStartAt, permanentDeleteAt };
+        }
+      } catch {
+        deletionLifecycle = null;
+      }
+      renderDeletionBanner();
+    }
+
+    function renderDeletionBanner() {
+      const banner = document.getElementById('store-deletion-status-banner');
+      const txt = document.getElementById('store-deletion-status-text');
+      if (!banner || !txt) return;
+      if (!deletionLifecycle) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const now = Date.now();
+      const inAppConfirm = now < deletionLifecycle.graceStartAt;
+      const daysLeft = Math.max(1, Math.ceil((deletionLifecycle.permanentDeleteAt - now) / (24 * 60 * 60 * 1000)));
+      txt.textContent = inAppConfirm
+        ? `Store deletion OTP verified. 1-day app confirmation in progress (protects against accidental staff deletion) before the 15-day restart window begins.`
+        : `Store in 15-day recovery window (${daysLeft} day(s) left before permanent removal). Click Restart to recover StorePOS.`;
+      banner.classList.remove('hidden');
+    }
+
     function tickClockAndDayRollover() {
       const now = new Date();
       const clockText = format24HourClock(now);
@@ -1158,6 +1258,7 @@
         addAudit('NEW DAY (00:00)', `Rolled over daily totals to ${today}`);
         refreshAdminDashboard();
       }
+      checkDeletionLifecycleExpiry();
     }
 
     window.addEventListener('online', () => {
@@ -1334,6 +1435,7 @@
       }
     }
 
+    // After OTP verification -> Step A: Plan Selection (#view-plans)
     async function verifyOtpAndShowPlans() {
       const err = document.getElementById('auth-err');
       err.textContent = '';
@@ -1368,14 +1470,31 @@
           customMode,
           adminPinHash
         }));
-        prepareSelectiveSetupPicker();
         document.getElementById('view-auth').classList.add('hidden');
+        document.getElementById('view-product-setup').classList.add('hidden');
         document.getElementById('view-plans').classList.remove('hidden');
-        renderSetupPicker();
         renderPlanCards();
       } catch (e) {
         err.textContent = e.message || 'Verification failed.';
       }
+    }
+
+    // Step B after Plan Selection -> Product Selection for that category (#view-product-setup)
+    function proceedFromPlanToProductSelection() {
+      document.getElementById('view-plans').classList.add('hidden');
+      document.getElementById('view-product-setup').classList.remove('hidden');
+      const catLabel = selectedVertical === 'custom'
+        ? (pendingData.customVerticalName || 'Custom Store')
+        : selectedVertical.replace('_', ' & ');
+      document.getElementById('setup-category-label').textContent = catLabel;
+      prepareSelectiveSetupPicker();
+      renderSetupPicker();
+    }
+
+    function backToPlanSelection() {
+      document.getElementById('view-product-setup').classList.add('hidden');
+      document.getElementById('view-plans').classList.remove('hidden');
+      renderPlanCards();
     }
 
     function prepareSelectiveSetupPicker() {
@@ -1390,11 +1509,11 @@
       document.getElementById('setup-selected-count').textContent = String(selectedSetupIds.size);
 
       if (!filtered.length) {
-        document.getElementById('setup-picker-list').innerHTML = `<div class="col-span-full text-slate-400 py-3 text-center">No preset items match. You can add custom items after launch.</div>`;
+        document.getElementById('setup-picker-list').innerHTML = `<div class="col-span-full text-slate-400 py-3 text-center">No preset items in this category match. You can add custom items after launch.</div>`;
         return;
       }
 
-      document.getElementById('setup-picker-list').innerHTML = filtered.slice(0, 80).map(p => {
+      document.getElementById('setup-picker-list').innerHTML = filtered.slice(0, 120).map(p => {
         const checked = selectedSetupIds.has(p.id);
         return `
           <label class="flex items-center justify-between gap-2 p-2 rounded-xl border ${checked ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'} cursor-pointer">
@@ -1417,47 +1536,33 @@
       const pool = PRESET_CATALOGS[selectedVertical] || [];
       const q = (document.getElementById('inp-setup-search')?.value || '').trim();
       const filtered = pool.filter(p => matchesAllKeywords(`${p.name} ${p.cat} ${p.supplier}`, q));
-      if (selectVisible) filtered.slice(0, 80).forEach(p => selectedSetupIds.add(p.id));
+      if (selectVisible) filtered.slice(0, 120).forEach(p => selectedSetupIds.add(p.id));
       else selectedSetupIds.clear();
       renderSetupPicker();
     }
 
-    // Admin Full Master Library Picker (500 FMCG / 250 Sweets / 400 Hardware)
+    // Admin Library: strictly scoped to the store's active category/vertical
     function openAdminLibraryModal() {
       if (!isAdmin) return alert('Admin required.');
-      adminLibVertical = PRESET_CATALOGS[selectedVertical]?.length ? selectedVertical : 'fmcg';
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
+      const catLabel = selectedVertical === 'custom' ? 'Custom' : selectedVertical.replace('_', ' & ');
+      document.getElementById('lib-active-cat-title').textContent = catLabel;
       adminLibCheckedIds = new Set(items.map(i => i.id));
       document.getElementById('lib-search-input').value = '';
-      updateAdminLibraryTabs();
       renderAdminLibraryItems();
+      if (!pool.length) {
+        document.getElementById('lib-items-container').innerHTML = `<div class="col-span-full text-center py-6 text-slate-400">No preset library items for this category. Use + Add Entry or Bulk CSV Upload.</div>`;
+      }
       document.getElementById('modal-admin-library').classList.remove('hidden');
     }
 
-    function switchAdminLibraryVertical(v) {
-      if (!PRESET_CATALOGS[v]) return;
-      adminLibVertical = v;
-      updateAdminLibraryTabs();
-      renderAdminLibraryItems();
-    }
-
-    function updateAdminLibraryTabs() {
-      ['fmcg', 'sweets', 'hardware_paint'].forEach(k => {
-        const btn = document.getElementById(`libtab-${k}`);
-        if (btn) {
-          btn.className = k === adminLibVertical
-            ? 'px-3 py-1.5 rounded-xl bg-blue-600 text-white font-black'
-            : 'px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold';
-        }
-      });
-    }
-
     function renderAdminLibraryItems() {
-      const pool = PRESET_CATALOGS[adminLibVertical] || [];
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
       const q = (document.getElementById('lib-search-input')?.value || '').trim();
       const filtered = pool.filter(p => matchesAllKeywords(`${p.name} ${p.cat} ${p.supplier || ''} ${p.id || ''}`, q));
       document.getElementById('lib-checked-count').textContent = String(adminLibCheckedIds.size);
 
-      document.getElementById('lib-items-container').innerHTML = filtered.slice(0, 150).map(p => {
+      document.getElementById('lib-items-container').innerHTML = filtered.slice(0, 200).map(p => {
         const checked = adminLibCheckedIds.has(p.id);
         return `
           <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${checked ? 'border-blue-500 bg-blue-500/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'} cursor-pointer">
@@ -1470,7 +1575,7 @@
             </span>
             <span class="font-mono text-[11px] font-bold text-emerald-600 shrink-0">₹${Number(p.rate).toFixed(0)}</span>
           </label>`;
-      }).join('') || `<div class="col-span-full text-center py-6 text-slate-400">No items match your search.</div>`;
+      }).join('') || `<div class="col-span-full text-center py-6 text-slate-400">No items match your search in this category.</div>`;
     }
 
     function toggleAdminLibraryItem(id, checked) {
@@ -1480,31 +1585,30 @@
     }
 
     function toggleVisibleAdminLibrary(checkVisible) {
-      const pool = PRESET_CATALOGS[adminLibVertical] || [];
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
       const q = (document.getElementById('lib-search-input')?.value || '').trim();
       const filtered = pool.filter(p => matchesAllKeywords(`${p.name} ${p.cat} ${p.supplier || ''} ${p.id || ''}`, q));
-      if (checkVisible) filtered.slice(0, 150).forEach(p => adminLibCheckedIds.add(p.id));
-      else filtered.slice(0, 150).forEach(p => adminLibCheckedIds.delete(p.id));
+      if (checkVisible) filtered.slice(0, 200).forEach(p => adminLibCheckedIds.add(p.id));
+      else filtered.slice(0, 200).forEach(p => adminLibCheckedIds.delete(p.id));
       renderAdminLibraryItems();
     }
 
     function addCheckedLibraryItemsToStore() {
+      const pool = PRESET_CATALOGS[selectedVertical] || [];
       const existingIds = new Set(items.map(i => i.id));
       let addedCount = 0;
 
-      Object.values(PRESET_CATALOGS).forEach(pool => {
-        pool.forEach(preset => {
-          if (adminLibCheckedIds.has(preset.id) && !existingIds.has(preset.id)) {
-            items.unshift({ ...preset });
-            existingIds.add(preset.id);
-            addedCount += 1;
-          }
-        });
+      pool.forEach(preset => {
+        if (adminLibCheckedIds.has(preset.id) && !existingIds.has(preset.id)) {
+          items.unshift({ ...preset });
+          existingIds.add(preset.id);
+          addedCount += 1;
+        }
       });
 
       localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
       document.getElementById('modal-admin-library').classList.add('hidden');
-      addAudit('LIBRARY IMPORT', `Added ${addedCount} checked item(s) from master library`);
+      addAudit('LIBRARY IMPORT', `Added ${addedCount} checked item(s) from ${selectedVertical} library`);
       renderItems();
       refreshAdminDashboard();
       alert(addedCount > 0 ? `Added ${addedCount} new item(s) to your store.` : 'No new unchecked items selected.');
@@ -1560,9 +1664,8 @@
     function openPlanViewFromApp() {
       if (!isAdmin) return alert('Only Admin Mode can view or change subscription plans.');
       document.getElementById('view-main').classList.add('hidden');
+      document.getElementById('view-product-setup').classList.add('hidden');
       document.getElementById('view-plans').classList.remove('hidden');
-      prepareSelectiveSetupPicker();
-      renderSetupPicker();
       renderPlanCards();
     }
 
@@ -1570,6 +1673,7 @@
       localStorage.setItem(`storepos_active_plan_${storeGstin}`, selectedPlan);
       seedSelectedItems();
       const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      document.getElementById('view-product-setup').classList.add('hidden');
       document.getElementById('view-plans').classList.add('hidden');
       enterApp(meta.shopName || 'Apex Retail & Fitness', selectedVertical === 'custom' ? (meta.customVerticalName || 'Custom Store') : selectedVertical, 'Owner');
       openCashDrawerModal();
@@ -1654,6 +1758,7 @@
       applyPaperSizeStyle(storeSettings.paperSize);
       applyKhataUiState();
       updateDrawerHeaderBadge();
+      checkDeletionLifecycleExpiry();
     }
 
     function applyPaperSizeStyle(size) {
@@ -1707,7 +1812,7 @@
       const q = document.getElementById('inp-search').value.trim();
       const list = items.filter(i =>
         (activeCat === 'All' || i.cat === activeCat) &&
-        matchesAllKeywords(`${i.name} ${i.cat} ${i.id || ''} ${i.supplier || ''}`, q)
+        matchesAllKeywords(`${i.name} ${i.cat} ${i.id || ''} ${i.supplier || ''} ${i.supplierGstin || ''}`, q)
       );
       document.getElementById('items-grid').innerHTML = list.map(i => {
         const isMember = selectedVertical === 'custom' && customMode === 'customer_membership';
@@ -1841,14 +1946,29 @@
       const rate = Number(document.getElementById('m-rate').value);
       if (!name || !Number.isFinite(rate) || rate <= 0) return alert('Enter valid name and rate.');
 
-      const entry = { id: `ITM-${Date.now()}`, name, cat, rate, unit: 'pc', stock: 20, supplier: 'Direct', weighable: false };
+      const suppName = (document.getElementById('m-supplier')?.value || '').trim() || 'Supplier';
+      const rawSuppGstin = (document.getElementById('m-supplier-gstin')?.value || '').trim().toUpperCase();
+      const suppGstin = rawSuppGstin || `SUP-${suppName.replace(/[^A-Z0-9]/gi, '').slice(0, 10).toUpperCase() || 'DEFAULT'}`;
+      const suppPhone = (document.getElementById('m-supplier-phone')?.value || '').replace(/\D/g, '');
+
+      const entry = {
+        id: `ITM-${Date.now()}`,
+        name,
+        cat,
+        rate,
+        unit: 'pc',
+        stock: 20,
+        supplier: suppName,
+        supplierGstin: suppGstin,
+        supplierPhone: suppPhone,
+        weighable: false
+      };
       if (selectedVertical === 'custom' && customMode === 'customer_membership') {
         entry.joiningDate = document.getElementById('m-joining-date').value;
         entry.durationMonths = Math.max(1, Number(document.getElementById('m-duration-months').value) || 1);
         entry.stock = 9999;
       } else {
         entry.stock = Math.max(0, Number(document.getElementById('m-stock').value) || 0);
-        entry.supplier = document.getElementById('m-supplier').value.trim() || 'Supplier';
       }
 
       items.unshift(entry);
@@ -1856,6 +1976,8 @@
       document.getElementById('modal-add-item').classList.add('hidden');
       document.getElementById('m-name').value = '';
       document.getElementById('m-rate').value = '';
+      document.getElementById('m-supplier-gstin').value = '';
+      document.getElementById('m-supplier-phone').value = '';
       renderItems();
       refreshAdminDashboard();
     }
@@ -2290,6 +2412,40 @@
       window.print();
     }
 
+    function groupItemsBySupplierGstin(sourceList) {
+      const map = new Map();
+      sourceList.forEach(item => {
+        const suppName = (item.supplier || 'Direct Supplier').trim();
+        const pkGstin = (item.supplierGstin || `SUP-${suppName.replace(/[^A-Z0-9]/gi, '').slice(0, 10).toUpperCase() || 'GEN'}`).trim().toUpperCase();
+        const phone = (item.supplierPhone || '').replace(/\D/g, '');
+        if (!map.has(pkGstin)) {
+          map.set(pkGstin, { supplierGstin: pkGstin, supplier: suppName, supplierPhone: phone, entries: [] });
+        }
+        map.get(pkGstin).entries.push(item);
+      });
+      return Array.from(map.values());
+    }
+
+    function sendCombinedSupplierOrder(pkGstin) {
+      const lowSource = items.filter(i => Number(i.stock || 0) <= 5);
+      const groups = groupItemsBySupplierGstin(lowSource.length ? lowSource : items);
+      const grp = groups.find(g => g.supplierGstin === pkGstin);
+      if (!grp || !grp.entries.length) return alert('No items found for this Supplier GSTIN.');
+
+      const shopName = (document.getElementById('hdr-shop-name')?.textContent || 'StorePOS').toUpperCase();
+      const lines = grp.entries.map((it, idx) => {
+        const ordQty = Math.max(10, 25 - Number(it.stock || 0));
+        return `${idx + 1}. *${it.name}* (${it.cat}) — Stock: ${Number(it.stock || 0)} | Order Qty: *+${ordQty} ${it.unit || 'pc'}*`;
+      });
+      const msg = `*COMBINED ORDER FOR ${grp.supplier.toUpperCase()}*\n*Supplier GSTIN (PK):* ${grp.supplierGstin}\n*From:* ${shopName} (GSTIN: ${storeGstin})\n*Date / Time:* ${new Date().toLocaleDateString('en-IN')} ${format24HourClock()}\n\n*SORTED GOODS LIST (${grp.entries.length} items):*\n${lines.join('\n')}`;
+
+      const cleanPhone = (grp.supplierPhone || '').replace(/\D/g, '');
+      const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+      const url = waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      addAudit('SUPPLIER ORDER', `Bundled ${grp.entries.length} item(s) for ${grp.supplier} [${grp.supplierGstin}]`);
+      window.open(url, '_blank', 'noopener');
+    }
+
     function openWhatsAppEngineModal(templateKey = 'low_stock') {
       const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
       document.getElementById('wa-target-phone').value = (meta.waPhone || '9876543210').replace(/\D/g, '').slice(0, 10);
@@ -2313,11 +2469,15 @@
       } else if (templateKey === 'morning') {
         msg = `*${shopName} — MORNING OPENING STOCK BRIEF*\n• *Date / Time:* ${nowStr}\n• *GSTIN:* ${storeGstin}\n\n*STOCK AVAILABLE AT OPENING:*\n• *Total Available Stock Units:* ${totalStockUnits} units\n• *Total Active SKUs:* ${items.length} items\n• *Opening Cash Float:* ₹${Number(drawerState.openingFloat || 0).toFixed(2)}`;
       } else {
-        const lines = lowItems.slice(0, 12).map((it, idx) => {
-          const ordQty = Math.max(10, 25 - Number(it.stock || 0));
-          return `${idx + 1}. *${it.name}* — Stock: *${Number(it.stock || 0)}* (Min: 5) | Order: *+${ordQty} ${it.unit || 'pc'}* | Supplier: *${it.supplier || 'Direct'}*`;
+        const groups = groupItemsBySupplierGstin(lowItems);
+        const sections = groups.map(g => {
+          const itemLines = g.entries.map((it, idx) => {
+            const ordQty = Math.max(10, 25 - Number(it.stock || 0));
+            return `  ${idx + 1}. *${it.name}* — Stock: *${Number(it.stock || 0)}* (Min: 5) | Order: *+${ordQty} ${it.unit || 'pc'}*`;
+          });
+          return `• *Supplier:* ${g.supplier} | *GSTIN (PK):* ${g.supplierGstin}${g.supplierPhone ? ` | *WA:* ${g.supplierPhone}` : ''}\n${itemLines.join('\n')}`;
         });
-        msg = `*URGENT LOW-STOCK & SUPPLIER ORDER LIST — ${shopName}*\n• *Date / Time:* ${nowStr}\n• *GSTIN:* ${storeGstin}\n\n*${lowItems.length} ITEM(S) AT OR BELOW THRESHOLD:*\n${lines.join('\n') || 'All items healthy above 5 units.'}`;
+        msg = `*URGENT LOW-STOCK & SUPPLIER ORDER LIST — ${shopName}*\n• *Date / Time:* ${nowStr}\n• *GSTIN:* ${storeGstin}\n\n*${lowItems.length} LOW-STOCK ITEM(S) GROUPED BY SUPPLIER GSTIN:*\n${sections.join('\n\n') || 'All items healthy above 5 units.'}`;
       }
       document.getElementById('wa-message-preview').value = msg;
     }
@@ -2439,9 +2599,9 @@
 
     function downloadSampleCsvTemplate() {
       const sample = [
-        'name,category,rate,stock,unit,supplier',
-        'Basmati Rice 5kg,Groceries,480,25,pack,Grain Depot',
-        'Paneer Malai 500g,Groceries,190,4,pack,Dairy Hub'
+        'name,category,rate,stock,unit,supplier,supplierGstin,supplierPhone',
+        'Basmati Rice 5kg,Groceries,480,25,pack,Grain Depot,23GRNDP0001A1Z1,9826011101',
+        'Paneer Malai 500g,Groceries,190,4,pack,Dairy Hub,23DRYHB0006A1Z6,9826011106'
       ].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' }));
@@ -2478,6 +2638,8 @@
       const idxStock = headers.indexOf('stock');
       const idxUnit = headers.indexOf('unit');
       const idxSupp = headers.indexOf('supplier');
+      const idxSuppGstin = headers.indexOf('suppliergstin');
+      const idxSuppPhone = headers.indexOf('supplierphone');
 
       if (idxName === -1 || idxRate === -1) {
         return alert('CSV must include at least "name" and "rate" columns.');
@@ -2490,6 +2652,12 @@
         const name = cols[idxName];
         const rate = Number(cols[idxRate]);
         if (!name || !Number.isFinite(rate) || rate <= 0) continue;
+        const suppName = (idxSupp >= 0 && cols[idxSupp]) ? cols[idxSupp] : 'CSV Supplier';
+        const suppGstin = (idxSuppGstin >= 0 && cols[idxSuppGstin])
+          ? cols[idxSuppGstin].toUpperCase()
+          : `SUP-${suppName.replace(/[^A-Z0-9]/gi, '').slice(0, 10).toUpperCase() || 'CSV'}`;
+        const suppPhone = (idxSuppPhone >= 0 && cols[idxSuppPhone]) ? cols[idxSuppPhone].replace(/\D/g, '') : '';
+
         items.unshift({
           id: `CSV-${Date.now()}-${i}`,
           name,
@@ -2497,7 +2665,9 @@
           rate,
           stock: idxStock >= 0 ? Math.max(0, Number(cols[idxStock]) || 0) : 10,
           unit: (idxUnit >= 0 && cols[idxUnit]) ? cols[idxUnit] : 'pc',
-          supplier: (idxSupp >= 0 && cols[idxSupp]) ? cols[idxSupp] : 'CSV Supplier',
+          supplier: suppName,
+          supplierGstin: suppGstin,
+          supplierPhone: suppPhone,
           weighable: false
         });
         added += 1;
@@ -2618,6 +2788,7 @@
       if (document.getElementById('pay-sum-card')) document.getElementById('pay-sum-card').textContent = `₹${pay.CARD.toFixed(2)}`;
       if (document.getElementById('pay-sum-khata')) document.getElementById('pay-sum-khata').textContent = `₹${pay.KHATA.toFixed(2)}`;
 
+      renderDeletionBanner();
       renderAdminStockAudit();
       drawChart();
     }
@@ -2626,25 +2797,37 @@
       const tbody = document.getElementById('admin-stock-tbody');
       if (!tbody) return;
       const q = (document.getElementById('inp-admin-stock-search')?.value || '').trim();
-      const shopName = document.getElementById('hdr-shop-name')?.textContent || 'StorePOS';
-      const list = items.filter(i => matchesAllKeywords(`${i.name} ${i.cat} ${i.supplier || ''}`, q));
+      const filtered = items.filter(i => matchesAllKeywords(`${i.name} ${i.cat} ${i.supplier || ''} ${i.supplierGstin || ''}`, q));
 
-      tbody.innerHTML = list.slice(0, 40).map(i => {
+      const sorted = filtered.slice().sort((a, b) => {
+        const ga = String(a.supplierGstin || a.supplier || '').toUpperCase();
+        const gb = String(b.supplierGstin || b.supplier || '').toUpperCase();
+        return ga.localeCompare(gb) || String(a.name).localeCompare(String(b.name));
+      });
+
+      const countsBySuppGstin = new Map();
+      sorted.forEach(i => {
+        const key = String(i.supplierGstin || i.supplier || 'SUP-DEFAULT').toUpperCase();
+        countsBySuppGstin.set(key, (countsBySuppGstin.get(key) || 0) + 1);
+      });
+
+      tbody.innerHTML = sorted.slice(0, 60).map(i => {
         const stock = Number(i.stock || 0);
         const isLow = stock <= 5;
-        const reorderQty = Math.max(10, 25 - stock);
-        const waMsg = encodeURIComponent(
-          `Hello ${i.supplier || 'Supplier'}, reorder alert from ${shopName} (GSTIN: ${storeGstin}): Need ${reorderQty} ${i.unit || 'pc'} of "${i.name}" (Current Stock: ${stock}).`
-        );
+        const pkGstin = String(i.supplierGstin || `SUP-${String(i.supplier || 'GEN').slice(0, 8)}`).toUpperCase();
+        const groupCount = countsBySuppGstin.get(pkGstin) || 1;
         return `
           <tr class="${isLow ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold' : ''}">
             <td class="py-2 pr-3">${esc(i.name)}</td>
             <td class="py-2 pr-3">${esc(i.cat)}</td>
             <td class="py-2 pr-3 font-mono">${stock} ${esc(i.unit || 'pc')}</td>
-            <td class="py-2 pr-3">${esc(i.supplier || 'Direct')}</td>
+            <td class="py-2 pr-3">
+              <div>${esc(i.supplier || 'Direct')} ${i.supplierPhone ? `• <span class="font-mono">${esc(i.supplierPhone)}</span>` : ''}</div>
+              <div class="text-[10px] font-mono text-slate-400">PK GSTIN: ${esc(pkGstin)} (${groupCount} item${groupCount > 1 ? 's' : ''})</div>
+            </td>
             <td class="py-2 pr-3">${isLow ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">LOW STOCK</span>' : '<span class="text-emerald-600 font-bold">Healthy</span>'}</td>
             <td class="py-2 text-right">
-              <a href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black">WhatsApp Reorder</a>
+              <button type="button" onclick="sendCombinedSupplierOrder('${esc(pkGstin)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black">${groupCount > 1 ? `Send All (${groupCount}) WA` : 'WhatsApp Order'}</button>
             </td>
           </tr>`;
       }).join('') || `<tr><td colspan="6" class="py-4 text-center text-slate-400">No items found.</td></tr>`;
@@ -2730,8 +2913,8 @@
         <p><strong>Opening Float:</strong> ₹${Number(drawerState.openingFloat || 0).toFixed(2)} | <strong>Today Revenue:</strong> ₹${totalRev.toFixed(2)} | <strong>Live Cash in Hand:</strong> ₹${(Number(drawerState.openingFloat || 0) + pay.CASH).toFixed(2)}</p>
         <p><strong>Cash:</strong> ₹${pay.CASH.toFixed(2)} | <strong>UPI:</strong> ₹${pay.UPI.toFixed(2)} | <strong>Card:</strong> ₹${pay.CARD.toFixed(2)} | <strong>Khata:</strong> ₹${pay.KHATA.toFixed(2)}</p>
         <h3>Low Stock Items (${lowItems.length})</h3>
-        <table><thead><tr><th>Item</th><th>Category</th><th>Stock</th><th>Supplier</th></tr></thead><tbody>
-        ${lowItems.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${Number(i.stock || 0)}</td><td>${esc(i.supplier || 'Direct')}</td></tr>`).join('') || '<tr><td colspan="4">No low stock items</td></tr>'}
+        <table><thead><tr><th>Item</th><th>Category</th><th>Stock</th><th>Supplier & GSTIN</th></tr></thead><tbody>
+        ${lowItems.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${Number(i.stock || 0)}</td><td>${esc(i.supplier || 'Direct')} (${esc(i.supplierGstin || '-')})</td></tr>`).join('') || '<tr><td colspan="4">No low stock items</td></tr>'}
         </tbody></table>
         <h3>Recent Vouchers (${bills.length})</h3>
         <table><thead><tr><th>Voucher</th><th>Date</th><th>Party</th><th>Mode</th><th>Status</th><th>Amount</th></tr></thead><tbody>
@@ -2740,6 +2923,112 @@
         <script>window.onload=function(){window.print();}</scr` + `ipt></body></html>`);
       w.document.close();
       addAudit('AUDIT PDF', 'Generated Daily Sales & Stock Audit PDF report');
+    }
+
+    function downloadMyDetailsJson() {
+      const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      const exportBundle = {
+        exportedAt: new Date().toISOString(),
+        storeProfile: {
+          gstin: storeGstin,
+          shopName: document.getElementById('hdr-shop-name')?.textContent || meta.shopName || 'StorePOS',
+          email: meta.email || '',
+          waPhone: meta.waPhone || '',
+          vertical: selectedVertical,
+          plan: localStorage.getItem(`storepos_active_plan_${storeGstin}`) || selectedPlan
+        },
+        settings: storeSettings,
+        morningDrawer: drawerState,
+        items,
+        bills,
+        audits
+      };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(exportBundle, null, 2)], { type: 'application/json' }));
+      a.download = `StorePOS_My_Details_${storeGstin}.json`;
+      a.click();
+      addAudit('DATA EXPORT', 'Downloaded store details bundle');
+    }
+
+    function openDeleteStoreModal() {
+      if (!isAdmin) return alert('Admin required.');
+      document.getElementById('inp-delete-store-otp').value = '';
+      document.getElementById('modal-delete-store').classList.remove('hidden');
+    }
+
+    async function requestStoreDeletionOtp() {
+      const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      const targetEmail = (meta.email || pendingData.email || '').trim();
+      if (!targetEmail) return alert('Owner email not found for OTP verification.');
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'REQUEST_OTP',
+            gstin: storeGstin,
+            shopName: document.getElementById('hdr-shop-name')?.textContent || storeGstin,
+            email: targetEmail,
+            purpose: 'DELETE_STORE',
+            b_trap_name: ''
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'Could not send deletion OTP.');
+        alert(`8-digit Admin email OTP sent to ${targetEmail}.`);
+      } catch (e) {
+        alert(e.message || 'Error sending deletion OTP.');
+      }
+    }
+
+    async function confirmStoreDeletionWithOtp() {
+      if (!isAdmin) return alert('Admin required.');
+      const meta = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      const targetEmail = (meta.email || pendingData.email || '').trim();
+      const otpCode = (document.getElementById('inp-delete-store-otp')?.value || '').trim();
+      if (!targetEmail) return alert('Owner email not found.');
+      if (!/^\d{8}$/.test(otpCode)) return alert('Enter the 8-digit Admin email OTP first.');
+
+      try {
+        const res = await resilientFetch('/api/auth-gate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'VERIFY_OTP',
+            gstin: storeGstin,
+            email: targetEmail,
+            otpCode,
+            fingerprint: fp()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'OTP verification failed.');
+
+        const otpVerifiedAt = Date.now();
+        const rec = {
+          gstin: storeGstin,
+          otpVerifiedAt,
+          appConfirmationEndsAt: otpVerifiedAt + 24 * 60 * 60 * 1000,
+          permanentDeleteAt: otpVerifiedAt + 16 * 24 * 60 * 60 * 1000
+        };
+        localStorage.setItem(`storepos_deletion_${storeGstin}`, JSON.stringify(rec));
+        await enqueueOrSyncEvent('DELETE_STORE_SCHEDULED', `DEL-${storeGstin}-${Date.now()}`, rec);
+        addAudit('DELETE SCHEDULED', 'OTP verified; 1-day confirmation + 15-day restart window started');
+        document.getElementById('modal-delete-store').classList.add('hidden');
+        checkDeletionLifecycleExpiry();
+        alert('Admin OTP verified. A 1-day app confirmation window is active first, followed by a 15-day window before permanent removal.');
+      } catch (e) {
+        alert(e.message || 'Error confirming store deletion.');
+      }
+    }
+
+    function requestRestartDeletedStore() {
+      if (!storeGstin) return;
+      localStorage.removeItem(`storepos_deletion_${storeGstin}`);
+      deletionLifecycle = null;
+      addAudit('STORE RESTARTED', 'Owner requested and restarted StorePOS within recovery window');
+      renderDeletionBanner();
+      alert('StorePOS restarted and recovered.');
     }
 
     async function cancelSubscriptionWithOtp() {
