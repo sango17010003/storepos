@@ -1435,7 +1435,6 @@
       }
     }
 
-    // After OTP verification -> Step A: Plan Selection (#view-plans)
     async function verifyOtpAndShowPlans() {
       const err = document.getElementById('auth-err');
       err.textContent = '';
@@ -1479,7 +1478,6 @@
       }
     }
 
-    // Step B after Plan Selection -> Product Selection for that category (#view-product-setup)
     function proceedFromPlanToProductSelection() {
       document.getElementById('view-plans').classList.add('hidden');
       document.getElementById('view-product-setup').classList.remove('hidden');
@@ -1541,7 +1539,6 @@
       renderSetupPicker();
     }
 
-    // Admin Library: strictly scoped to the store's active category/vertical
     function openAdminLibraryModal() {
       if (!isAdmin) return alert('Admin required.');
       const pool = PRESET_CATALOGS[selectedVertical] || [];
@@ -1692,14 +1689,27 @@
         const res = await resilientFetch('/api/auth-gate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'STAFF_LOGIN', gstin: saved.gstin, staffPin, turnstileToken, fingerprint: fp() })
+          body: JSON.stringify({
+            action: 'STAFF_LOGIN',
+            gstin: saved.gstin,
+            staffName,
+            staffPin,
+            ans,
+            capA,
+            capB,
+            turnstileToken,
+            fingerprint: fp()
+          })
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch { data = { error: rawText.slice(0, 160) }; }
+
         if (!res.ok) {
           safeResetTurnstile();
           const msg = res.status === 429
             ? (data.error || 'Too many PIN attempts. Please wait before retrying.')
-            : (res.status === 401 ? 'Incorrect 6-digit Staff PIN. Please check your PIN and try again.' : (data.error || 'Staff login failed.'));
+            : (data.error || (res.status === 401 ? 'Incorrect 6-digit Staff PIN. Please check your PIN and try again.' : `Staff login failed (${res.status}).`));
           return alert(msg);
         }
         storeSessionToken(data);
