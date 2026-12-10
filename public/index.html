@@ -56,7 +56,7 @@
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 flex-wrap">
+    <div id="hdr-staff-controls" class="flex items-center gap-1.5 flex-wrap">
       <select id="sel-paper-size" onchange="changePaperSize(this.value)" title="Thermal Roll Size" class="px-2 py-1.5 rounded-xl text-xs font-mono font-bold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 outline-none">
         <option value="58mm">58mm Roll</option>
         <option value="70mm">70mm Roll</option>
@@ -78,6 +78,10 @@
       </button>
       <button type="button" onclick="logoutShift()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300">Logout</button>
     </div>
+    <div id="hdr-visitor-controls" class="hidden flex items-center gap-2">
+      <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">1st Screen: Visitor Mode</span>
+      <button type="button" onclick="logoutShift()" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">Exit Visitor</button>
+    </div>
   </header>
 
   <!-- AUTH & 4-STEP ONBOARDING VIEW -->
@@ -90,16 +94,36 @@
       <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Zero-Trust Multi-Tenant Retail, Service & Membership Counter</p>
     </div>
 
-    <!-- Next-Day Staff 6-Digit PIN Card -->
+    <!-- Returning Store Login Card (2 Screens or 3 Screens Selector) -->
     <div id="returning-staff-card" class="hidden w-full max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xl space-y-4">
-      <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
-          <span class="text-[10px] font-extrabold uppercase text-emerald-600">Daily Staff Shift Login • Trial / Demo</span>
+          <span class="text-[10px] font-extrabold uppercase text-emerald-600">Store Login • Select Screen Flow</span>
           <h2 id="ret-shop-title" class="text-lg font-black">Apex Retail & Fitness</h2>
           <p class="text-xs font-mono text-slate-500">GSTIN: <span id="ret-gstin-text"></span></p>
         </div>
-        <button type="button" onclick="switchToRegistration()" class="px-3 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-extrabold hover:underline">+ Register New Store</button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-xl border border-slate-300 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-950 text-xs">
+            <button type="button" id="btn-screen-2" onclick="setLoginScreenFlow(2)" class="px-2.5 py-1 rounded-lg font-black bg-indigo-600 text-white">2 Screens</button>
+            <button type="button" id="btn-screen-3" onclick="setLoginScreenFlow(3)" class="px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">3 Screens</button>
+          </div>
+          <button type="button" onclick="switchToRegistration()" class="px-3 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-extrabold hover:underline">+ Register New Store</button>
+        </div>
       </div>
+
+      <div id="screen-flow-hint" class="text-[11px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-slate-600 dark:text-slate-300">
+        <strong>2 Screens:</strong> Staff Shift Login + Admin Dashboard.
+      </div>
+
+      <!-- 1st Screen Option (Visible when 3 Screens is selected) -->
+      <div id="visitor-screen-box" class="hidden p-3.5 rounded-2xl border border-teal-500/40 bg-teal-500/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <div class="font-black text-teal-700 dark:text-teal-300">1st Screen: Visitor Mode (Browse, Select Service & Pay UPI/Card)</div>
+          <div class="text-[11px] text-slate-600 dark:text-slate-400">Read-only store catalog & service booking without altering store details or stock.</div>
+        </div>
+        <button type="button" onclick="openVisitorScreenMode()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black">Enter Visitor Mode →</button>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div>
           <label class="text-[10px] font-bold uppercase text-slate-500 block mb-1">Staff Name *</label>
@@ -303,6 +327,41 @@
     </div>
   </section>
 
+  <!-- VISITOR SELF-SERVICE MODE VIEW (1ST SCREEN IN 3-SCREEN FLOW) -->
+  <section id="view-visitor" class="hidden flex-1 w-full max-w-6xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start text-xs">
+    <div class="lg:col-span-8 space-y-3">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-black">Visitor Catalog & Service Selection</h2>
+          <p class="text-[11px] text-slate-500">Select items or services and pay at time via UPI or Card. Store inventory & details are read-only.</p>
+        </div>
+        <input id="visitor-search" type="text" oninput="renderVisitorItems()" placeholder="Search items or services..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs outline-none">
+      </div>
+      <div id="visitor-items-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[72dvh] overflow-y-auto pr-1"></div>
+    </div>
+
+    <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 lg:sticky lg:top-20">
+      <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="text-sm font-black">Selected Services & Items</h3>
+        <button type="button" onclick="visitorCart=[];renderVisitorCart();" class="text-xs text-rose-500 font-bold">Clear</button>
+      </div>
+      <div id="visitor-cart-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      <div>
+        <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Visitor Name (Optional)</label>
+        <input id="visitor-customer-name" type="text" placeholder="Your Name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 font-semibold outline-none">
+      </div>
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-2 flex justify-between items-baseline">
+        <span class="font-extrabold">Payable Now</span>
+        <span id="visitor-cart-total" class="text-xl font-black font-mono text-teal-600">₹0.00</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="bookVisitorService('UPI')" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black">📱 Pay UPI</button>
+        <button type="button" onclick="bookVisitorService('CARD')" class="py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black">💳 Pay Card</button>
+      </div>
+      <div id="visitor-booking-status" class="text-[11px] font-bold text-emerald-600 text-center"></div>
+    </div>
+  </section>
+
   <!-- MAIN POS & ADMIN WORKSPACE -->
   <main id="view-main" class="hidden flex-1 w-full max-w-none mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
     <div id="catalog-col" class="lg:col-span-7 xl:col-span-8 space-y-3">
@@ -376,9 +435,10 @@
       <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
           <h2 class="text-base font-black">Admin Executive Dashboard</h2>
-          <p class="text-xs text-slate-500">Daily sales audit, payment modes, category library picker, supplier orders, charts, CA Tally & account controls</p>
+          <p class="text-xs text-slate-500">Daily sales audit, payment modes, category library picker, visitor display controls, supplier orders, charts, CA Tally & account controls</p>
         </div>
         <div class="flex gap-2 flex-wrap items-center">
+          <button type="button" id="btn-admin-3screen-toggle" onclick="toggleAdminThreeScreenMode()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-black">🖥️ 3-Screen Visitor Mode: OFF</button>
           <button type="button" onclick="openAdminLibraryModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black">📚 Select from Library</button>
           <button type="button" onclick="openPriceEditModal()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black">🏷️ Edit Price</button>
           <button type="button" onclick="openWhatsAppEngineModal('closing')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black">💬 WhatsApp Alerts</button>
@@ -396,6 +456,21 @@
       <div id="store-deletion-status-banner" class="hidden p-3.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 flex flex-wrap items-center justify-between gap-3">
         <div id="store-deletion-status-text" class="font-bold text-rose-700 dark:text-rose-300"></div>
         <button type="button" onclick="requestRestartDeletedStore()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black">♻️ Request Restart StorePOS</button>
+      </div>
+
+      <!-- Visitor Mode Display Selector (Editable from Admin Dashboard) -->
+      <div class="p-3.5 rounded-2xl border border-teal-500/30 bg-teal-500/5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-black text-teal-800 dark:text-teal-300">👁️ Visitor Mode Visible Items & Services (Editable)</div>
+            <div class="text-[11px] text-slate-500">Choose which items or services visitors can see, select, and pay for via UPI/Card in 1st Screen Visitor Mode.</div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="setAllVisitorVisibility(true)" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold">Show All</button>
+            <button type="button" onclick="setAllVisitorVisibility(false)" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold">Hide All</button>
+          </div>
+        </div>
+        <div id="admin-visitor-visibility-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-40 overflow-y-auto pr-1"></div>
       </div>
 
       <!-- Khata Toggle + Default GST / Discount Settings -->
@@ -872,7 +947,7 @@
       </div>
       <ul class="space-y-1.5 text-slate-600 dark:text-slate-300">
         <li>• <strong>Server-Gated Auth & 2FA:</strong> Turnstile + PBKDF2 PINs/passwords + Resend 8-digit OTPs.</li>
-        <li>• <strong>Plan First, Then Category Products:</strong> Pick your plan first, then check items from your category library.</li>
+        <li>• <strong>2 or 3 Screens Mode:</strong> Optional Visitor Mode for browsing/booking services via UPI/Card without changing store details.</li>
         <li>• <strong>Supplier GSTIN PK & WhatsApp Order:</strong> Group items by Supplier GSTIN to send combined WhatsApp orders.</li>
         <li>• <strong>Safe Store Deletion:</strong> Admin OTP → 1-day mistake confirmation → 15-day restart window.</li>
       </ul>
@@ -924,7 +999,7 @@
       ];
       for (let i = 0; i < 500; i++) {
         const b = fBase[i % fBase.length];
-        fmcg.push({ id: `FM-${i + 1}`, name: `${b.name} #${i + 1}`, cat: b.cat, rate: b.rate + (i % 6) * 5, unit: b.unit, stock: i === 2 ? 3 : 20 + (i % 30), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable });
+        fmcg.push({ id: `FM-${i + 1}`, name: `${b.name} #${i + 1}`, cat: b.cat, rate: b.rate + (i % 6) * 5, unit: b.unit, stock: i === 2 ? 3 : 20 + (i % 30), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable, visitorVisible: i < 8 });
       }
 
       const sweets = [];
@@ -936,7 +1011,7 @@
       ];
       for (let i = 0; i < 250; i++) {
         const b = sBase[i % sBase.length];
-        sweets.push({ id: `SW-${i + 1}`, name: `${b.name} Var #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 15, unit: b.unit, stock: i === 1 ? 4 : 15 + (i % 25), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable });
+        sweets.push({ id: `SW-${i + 1}`, name: `${b.name} Var #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 15, unit: b.unit, stock: i === 1 ? 4 : 15 + (i % 25), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable, visitorVisible: i < 8 });
       }
 
       const hwPaint = [];
@@ -949,7 +1024,7 @@
       ];
       for (let i = 0; i < 400; i++) {
         const b = hBase[i % hBase.length];
-        hwPaint.push({ id: `HP-${i + 1}`, name: `${b.name} Spec #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 20, unit: b.unit, stock: i === 3 ? 2 : 18 + (i % 28), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable });
+        hwPaint.push({ id: `HP-${i + 1}`, name: `${b.name} Spec #${i + 1}`, cat: b.cat, rate: b.rate + (i % 5) * 20, unit: b.unit, stock: i === 3 ? 2 : 18 + (i % 28), supplier: b.supp, supplierGstin: b.suppGstin, supplierPhone: b.suppPhone, weighable: b.weighable, visitorVisible: i < 8 });
       }
 
       return { fmcg, sweets, hardware_paint: hwPaint, custom: [] };
@@ -974,17 +1049,19 @@
     let selectedSetupIds = new Set();
     let adminLibCheckedIds = new Set();
     let cart = [];
+    let visitorCart = [];
     let bills = [];
     let last5Bills = [];
     let audits = [];
     let deletionLifecycle = null;
     let drawerState = { openingFloat: 0, notes: {}, coins: {}, date: getLocalDayKey() };
-    let storeSettings = { khataEnabled: true, defaultGstPct: 0, defaultDiscountPct: 0, paperSize: '58mm' };
+    let storeSettings = { khataEnabled: true, defaultGstPct: 0, defaultDiscountPct: 0, paperSize: '58mm', threeScreenMode: false };
     let scaleTargetItem = null;
     let scaleMode = 'weight';
     let partialCancelBillIdx = -1;
     let activeWaTemplate = 'low_stock';
     let isAdmin = false;
+    let isVisitorView = false;
     let isSubmitting = false;
     let capA = 4, capB = 6;
     let revChart = null;
@@ -1026,10 +1103,25 @@
       return tokens.every(tok => hay.includes(tok));
     }
 
-    function mountTurnstileInStep3() {
+    async function mountTurnstileInStep3() {
       const host = document.getElementById('turnstile-widget-box');
       if (!host || !navigator.onLine) return;
       latestTurnstileToken = '';
+      let serverTurnstileEnabled = true;
+      try {
+        const cfgResp = await fetch('/api/auth-gate', { method: 'GET', cache: 'no-store' });
+        if (cfgResp.ok) {
+          const cfg = await cfgResp.json();
+          serverTurnstileEnabled = Boolean(cfg?.turnstileEnabled);
+        }
+      } catch {}
+
+      if (!serverTurnstileEnabled) {
+        latestTurnstileToken = 'DEV_NO_TURNSTILE';
+        host.innerHTML = `<div class="text-[11px] font-bold text-amber-600 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">Turnstile sandbox mode active (set TURNSTILE_SITE_KEY & TURNSTILE_SECRET_KEY in Cloudflare Pages to enforce).</div>`;
+        return;
+      }
+
       try {
         if (window.turnstile) {
           if (turnstileWidgetId !== null && typeof window.turnstile.remove === 'function') {
@@ -1194,6 +1286,164 @@
       if (s2) s2.textContent = txt;
     }
 
+    function setLoginScreenFlow(count) {
+      const isThree = Number(count) === 3;
+      const b2 = document.getElementById('btn-screen-2');
+      const b3 = document.getElementById('btn-screen-3');
+      const hint = document.getElementById('screen-flow-hint');
+      const visBox = document.getElementById('visitor-screen-box');
+
+      if (b2) b2.className = !isThree ? 'px-2.5 py-1 rounded-lg font-black bg-indigo-600 text-white' : 'px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300';
+      if (b3) b3.className = isThree ? 'px-2.5 py-1 rounded-lg font-black bg-teal-600 text-white' : 'px-2.5 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300';
+      if (hint) {
+        hint.innerHTML = isThree
+          ? '<strong>3 Screens:</strong> 1st Visitor Mode (Service/Item Selection & UPI/Card) + 2nd Staff Shift Login + 3rd Admin Dashboard.'
+          : '<strong>2 Screens:</strong> Staff Shift Login + Admin Dashboard.';
+      }
+      if (visBox) visBox.classList.toggle('hidden', !isThree);
+      if (storeGstin) {
+        storeSettings.threeScreenMode = isThree;
+        localStorage.setItem(`storepos_settings_${storeGstin}`, JSON.stringify(storeSettings));
+        updateAdminThreeScreenButton();
+      }
+    }
+
+    function updateAdminThreeScreenButton() {
+      const btn = document.getElementById('btn-admin-3screen-toggle');
+      if (!btn) return;
+      const enabled = Boolean(storeSettings.threeScreenMode);
+      btn.textContent = `🖥️ 3-Screen Visitor Mode: ${enabled ? 'ON' : 'OFF'}`;
+      btn.className = enabled
+        ? 'px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black'
+        : 'px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black';
+    }
+
+    function toggleAdminThreeScreenMode() {
+      if (!isAdmin) return alert('Admin required.');
+      storeSettings.threeScreenMode = !storeSettings.threeScreenMode;
+      localStorage.setItem(`storepos_settings_${storeGstin}`, JSON.stringify(storeSettings));
+      updateAdminThreeScreenButton();
+      addAudit('SCREEN FLOW', `3-Screen Visitor Mode set to ${storeSettings.threeScreenMode ? 'ON (3 Screens)' : 'OFF (2 Screens)'}`);
+    }
+
+    function openVisitorScreenMode() {
+      const saved = JSON.parse(localStorage.getItem('storepos_last_store') || '{}');
+      storeGstin = saved.gstin || storeGstin || '23AAAAA0000A1Z5';
+      selectedVertical = saved.vertical || selectedVertical || 'fmcg';
+      customMode = saved.customMode || customMode || 'customer_membership';
+      if (saved.customCats?.length) VERTICAL_CATS.custom = saved.customCats;
+      items = JSON.parse(localStorage.getItem(`storepos_items_${storeGstin}`) || '[]');
+      if (!items.length) {
+        items = (PRESET_CATALOGS[selectedVertical] || PRESET_CATALOGS.fmcg).slice(0, 8).map((x, idx) => ({ ...x, visitorVisible: true }));
+      }
+      loadStoreState();
+      isVisitorView = true;
+      visitorCart = [];
+      document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('view-main').classList.add('hidden');
+      document.getElementById('view-visitor').classList.remove('hidden');
+      document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('hdr-staff-controls').classList.add('hidden');
+      document.getElementById('hdr-visitor-controls').classList.remove('hidden');
+      document.getElementById('hdr-shop-name').textContent = saved.shopName || 'StorePOS';
+      document.getElementById('hdr-gstin').textContent = storeGstin;
+      document.getElementById('hdr-vertical').textContent = selectedVertical;
+      document.getElementById('hdr-role-badge').textContent = 'Visitor (1/3)';
+      document.getElementById('visitor-booking-status').textContent = '';
+      renderVisitorItems();
+      renderVisitorCart();
+    }
+
+    function renderVisitorItems() {
+      const q = (document.getElementById('visitor-search')?.value || '').trim();
+      const visibleList = items.filter(i => i.visitorVisible !== false && matchesAllKeywords(`${i.name} ${i.cat}`, q));
+      const grid = document.getElementById('visitor-items-grid');
+      if (!grid) return;
+      grid.innerHTML = visibleList.length ? visibleList.map(i => `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono text-teal-600 font-bold">${esc(i.cat)}</span>
+            <div class="font-bold text-xs mt-0.5">${esc(i.name)}</div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+            <span class="font-mono font-black text-xs text-emerald-600">₹${Number(i.rate).toFixed(2)}</span>
+            <button type="button" onclick="addVisitorServiceItem('${esc(i.id)}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white">+ Select</button>
+          </div>
+        </div>`).join('') : `<div class="col-span-full text-center py-6 text-slate-400">No items/services currently displayed for visitors.</div>`;
+    }
+
+    function addVisitorServiceItem(id) {
+      const p = items.find(x => x.id === id);
+      if (!p) return;
+      const ex = visitorCart.find(c => c.id === id);
+      if (ex) ex.qty += 1;
+      else visitorCart.push({ id: p.id, name: p.name, cat: p.cat, rate: Number(p.rate), qty: 1 });
+      renderVisitorCart();
+    }
+
+    function renderVisitorCart() {
+      const list = document.getElementById('visitor-cart-list');
+      const totalEl = document.getElementById('visitor-cart-total');
+      if (!list || !totalEl) return;
+      const sum = visitorCart.reduce((s, c) => s + Number(c.rate || 0) * Number(c.qty || 0), 0);
+      totalEl.textContent = `₹${sum.toFixed(2)}`;
+      list.innerHTML = visitorCart.length ? visitorCart.map((c, idx) => `
+        <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-950 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div><div class="font-bold">${esc(c.name)}</div><div class="text-[10px] text-slate-400">₹${Number(c.rate).toFixed(2)} × ${c.qty}</div></div>
+          <button type="button" onclick="visitorCart.splice(${idx},1);renderVisitorCart();" class="text-rose-500 font-bold text-xs">✕</button>
+        </div>`).join('') : '<div class="text-center py-4 text-slate-400">Select a service or item to continue</div>';
+    }
+
+    async function bookVisitorService(payMode) {
+      if (!visitorCart.length) return alert('Select at least one service or item first.');
+      const total = visitorCart.reduce((s, c) => s + Number(c.rate || 0) * Number(c.qty || 0), 0);
+      const guestName = (document.getElementById('visitor-customer-name')?.value || 'Visitor Guest').trim();
+      const refNo = `VIS-${Date.now().toString().slice(-6)}`;
+      const now = new Date();
+      const bookingRecord = {
+        invoiceNo: refNo,
+        customerName: guestName,
+        paymentMode: payMode,
+        status: 'VISITOR_BOOKED',
+        total: `₹${total.toFixed(2)}`,
+        numericTotal: total,
+        items: visitorCart.map(c => ({ ...c })),
+        date: now.toLocaleDateString('en-IN'),
+        time24: format24HourClock(now),
+        dayKey: getLocalDayKey(now),
+        readOnlyStore: true
+      };
+      await enqueueOrSyncEvent('VISITOR_BOOKING', `VBK-${storeGstin}-${Date.now()}`, bookingRecord);
+      document.getElementById('visitor-booking-status').textContent = `Booked ${refNo} via ${payMode} (₹${total.toFixed(2)}). Store details unchanged.`;
+      visitorCart = [];
+      renderVisitorCart();
+    }
+
+    function renderAdminVisitorVisibilityControls() {
+      const wrap = document.getElementById('admin-visitor-visibility-list');
+      if (!wrap) return;
+      wrap.innerHTML = items.slice(0, 40).map((it, idx) => {
+        const shown = it.visitorVisible !== false;
+        return `
+          <label class="flex items-center justify-between gap-2 p-2 rounded-xl border ${shown ? 'border-teal-500/40 bg-teal-500/10' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'} cursor-pointer">
+            <span class="truncate font-bold">${esc(it.name)}</span>
+            <input type="checkbox" ${shown ? 'checked' : ''} onchange="toggleVisitorItemVisibility(${idx}, this.checked)" class="w-4 h-4 accent-teal-600">
+          </label>`;
+      }).join('') || `<div class="col-span-full text-slate-400">No items in store yet.</div>`;
+    }
+
+    function toggleVisitorItemVisibility(idx, visible) {
+      if (!items[idx]) return;
+      items[idx].visitorVisible = Boolean(visible);
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+    }
+
+    function setAllVisitorVisibility(visible) {
+      items.forEach(it => { it.visitorVisible = Boolean(visible); });
+      localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
+      renderAdminVisitorVisibilityControls();
+    }
+
     function checkDeletionLifecycleExpiry() {
       if (!storeGstin) return;
       const raw = localStorage.getItem(`storepos_deletion_${storeGstin}`);
@@ -1287,10 +1537,13 @@
         try {
           const meta = JSON.parse(savedStore);
           if (meta?.gstin) {
+            storeGstin = meta.gstin;
+            loadStoreState();
             document.getElementById('ret-shop-title').textContent = meta.shopName || 'Apex Retail & Fitness';
             document.getElementById('ret-gstin-text').textContent = meta.gstin;
             document.getElementById('returning-staff-card').classList.remove('hidden');
             document.getElementById('wizard-container').classList.add('hidden');
+            setLoginScreenFlow(storeSettings.threeScreenMode ? 3 : 2);
           }
         } catch {}
       }
@@ -1597,7 +1850,7 @@
 
       pool.forEach(preset => {
         if (adminLibCheckedIds.has(preset.id) && !existingIds.has(preset.id)) {
-          items.unshift({ ...preset });
+          items.unshift({ ...preset, visitorVisible: true });
           existingIds.add(preset.id);
           addedCount += 1;
         }
@@ -1736,7 +1989,7 @@
 
     function seedSelectedItems() {
       const pool = PRESET_CATALOGS[selectedVertical] || [];
-      items = pool.filter(x => selectedSetupIds.has(x.id)).map(x => ({ ...x }));
+      items = pool.filter(x => selectedSetupIds.has(x.id)).map(x => ({ ...x, visitorVisible: true }));
       localStorage.setItem(`storepos_items_${storeGstin}`, JSON.stringify(items));
     }
 
@@ -1752,7 +2005,8 @@
         khataEnabled: savedSettings?.khataEnabled !== false,
         defaultGstPct: Number(savedSettings?.defaultGstPct || 0),
         defaultDiscountPct: Number(savedSettings?.defaultDiscountPct || 0),
-        paperSize: savedSettings?.paperSize === '70mm' ? '70mm' : '58mm'
+        paperSize: savedSettings?.paperSize === '70mm' ? '70mm' : '58mm',
+        threeScreenMode: Boolean(savedSettings?.threeScreenMode)
       };
 
       const gstSel = document.getElementById('bill-gst-pct');
@@ -1767,6 +2021,7 @@
       if (paperSel) paperSel.value = storeSettings.paperSize;
       applyPaperSizeStyle(storeSettings.paperSize);
       applyKhataUiState();
+      updateAdminThreeScreenButton();
       updateDrawerHeaderBadge();
       checkDeletionLifecycleExpiry();
     }
@@ -1783,10 +2038,14 @@
     }
 
     function enterApp(shopName, vLabel, roleLabel) {
+      isVisitorView = false;
       loadStoreState();
       document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('view-visitor').classList.add('hidden');
       document.getElementById('view-main').classList.remove('hidden');
       document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('hdr-staff-controls').classList.remove('hidden');
+      document.getElementById('hdr-visitor-controls').classList.add('hidden');
       document.getElementById('hdr-shop-name').textContent = shopName;
       document.getElementById('hdr-gstin').textContent = storeGstin;
       document.getElementById('hdr-vertical').textContent = vLabel;
@@ -1971,7 +2230,8 @@
         supplier: suppName,
         supplierGstin: suppGstin,
         supplierPhone: suppPhone,
-        weighable: false
+        weighable: false,
+        visitorVisible: true
       };
       if (selectedVertical === 'custom' && customMode === 'customer_membership') {
         entry.joiningDate = document.getElementById('m-joining-date').value;
@@ -2678,7 +2938,8 @@
           supplier: suppName,
           supplierGstin: suppGstin,
           supplierPhone: suppPhone,
-          weighable: false
+          weighable: false,
+          visitorVisible: true
         });
         added += 1;
       }
@@ -2799,6 +3060,7 @@
       if (document.getElementById('pay-sum-khata')) document.getElementById('pay-sum-khata').textContent = `₹${pay.KHATA.toFixed(2)}`;
 
       renderDeletionBanner();
+      renderAdminVisitorVisibilityControls();
       renderAdminStockAudit();
       drawChart();
     }
