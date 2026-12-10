@@ -1,4 +1,4 @@
-// functions/api/auth-gate.js — Cloudflare Turnstile + Resend Free-Tier Auth Gate
+// functions/api/auth-gate.js — Cloudflare Turnstile + Resend Auth Gate
 import { createClient } from '@supabase/supabase-js';
 
 function getCorsHeaders(origin, allowedOrigins) {
@@ -68,9 +68,6 @@ async function blindIndexHash(value, pepper) {
 }
 
 async function deriveAesKey(secretKey) {
-  if (!secretKey) {
-    throw new Error('DATA_ENCRYPTION_KEY is not configured.');
-  }
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(secretKey)));
   return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 }
@@ -96,9 +93,13 @@ async function decryptPII(cipherB64Url, secretKey) {
   return new TextDecoder().decode(plainBuf);
 }
 
+function getPayloadEncryptionKey(env) {
+  return env.DATA_ENCRYPTION_KEY || env.JWT_SECRET;
+}
+
 async function encryptSensitivePayloadField(value, env) {
-  if (!value || !env?.DATA_ENCRYPTION_KEY) return null;
-  const cipher = await encryptPII(String(value), env.DATA_ENCRYPTION_KEY);
+  if (!value) return null;
+  const cipher = await encryptPII(String(value), getPayloadEncryptionKey(env));
   return cipher ? `enc.v1.aes256gcm.${cipher}` : null;
 }
 
@@ -230,10 +231,19 @@ export async function onRequestPost(context) {
       return holdMs > 0 ? Math.ceil(holdMs / 1000) : 0;
     };
 
-    // 1. REQUEST_OTP (Turnstile Verified + Resend Email Dispatch)
+    // 1. REQUEST_OTP
     if (action === 'REQUEST_OTP') {
-      const okHuman = await verifyTurnstile(turnstileToken, clientIp, env.TURNSTILE_SECRET_KEY);
-      if (!okHuman) return jsonResponse({ error: 'Cloudflare Turnstile bot check failed. Please complete the captcha.' }, 403, headers);
+      const turnstileConfigured = Boolean(env.TURNSTILE_SECRET_KEY && String(env.TURNSTILE_SECRET_KEY).trim());
+      if (turnstileConfigured) {
+        const okHuman = await verifyTurnstile(turnstileToken, clientIp, env.TURNSTILE_SECRET_KEY);
+        if (!okHuman) {
+          return jsonResponse({
+            error: !turnstileToken
+              ? 'Turnstile token missing. Please wait for Success! and click Accept & Send OTP once.'
+              : 'Cloudflare Turnstile bot check failed. Please complete the captcha.'
+          }, 403, headers);
+        }
+      }
 
       const cleanEmail = String(email || '').trim().toLowerCase();
       const cleanWa = String(waPhone || '').replace(/\D/g, '');
@@ -336,9 +346,9 @@ export async function onRequestPost(context) {
       }, 200, headers);
     }
 
-    // 3. STAFF_LOGIN (PIN + Rate Limit + Optional Turnstile Token Only When Provided)
+    // 3. STAFF_LOGIN
     if (action === 'STAFF_LOGIN') {
-      if (turnstileToken) {
+      if (turnstileToken && turnstileToken !== 'DEV_NO_TURNSTILE') {
         const okHuman = await verifyTurnstile(turnstileToken, clientIp, env.TURNSTILE_SECRET_KEY);
         if (!okHuman) return jsonResponse({ error: 'Cloudflare Turnstile bot check failed.' }, 403, headers);
       }
