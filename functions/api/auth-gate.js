@@ -68,6 +68,9 @@ async function blindIndexHash(value, pepper) {
 }
 
 async function deriveAesKey(secretKey) {
+  if (!secretKey) {
+    throw new Error('DATA_ENCRYPTION_KEY is not configured.');
+  }
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(secretKey)));
   return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 }
@@ -93,13 +96,9 @@ async function decryptPII(cipherB64Url, secretKey) {
   return new TextDecoder().decode(plainBuf);
 }
 
-function getPayloadEncryptionKey(env) {
-  return env.DATA_ENCRYPTION_KEY || env.JWT_SECRET;
-}
-
 async function encryptSensitivePayloadField(value, env) {
-  if (!value) return null;
-  const cipher = await encryptPII(String(value), getPayloadEncryptionKey(env));
+  if (!value || !env?.DATA_ENCRYPTION_KEY) return null;
+  const cipher = await encryptPII(String(value), env.DATA_ENCRYPTION_KEY);
   return cipher ? `enc.v1.aes256gcm.${cipher}` : null;
 }
 
@@ -110,9 +109,8 @@ async function signSessionToken(payloadObj, secret) {
   return `${data}.${toBase64Url(new Uint8Array(sigBuf))}`;
 }
 
-// Verify Cloudflare Turnstile Token
 async function verifyTurnstile(token, ip, secretKey) {
-  if (!secretKey) return true; // Allows local dev if key not set yet
+  if (!secretKey) return true;
   if (!token) return false;
   const fd = new FormData();
   fd.append('secret', secretKey);
@@ -127,12 +125,10 @@ async function verifyTurnstile(token, ip, secretKey) {
   return Boolean(outcome.success);
 }
 
-// Dispatch 8-Digit OTP via Resend Free Tier
 async function sendOtpViaResend(toEmail, otpCode, shopName, purpose, resendKey, domain) {
   if (!resendKey) {
     throw new Error('RESEND_API_KEY is not configured in Cloudflare Environment Variables.');
   }
-  // Uses custom subdomain if verified, otherwise Resend's free onboarding sender
   const sender = domain && domain.trim()
     ? `StorePOS Security <no-reply@${domain.trim()}>`
     : 'StorePOS Security <onboarding@resend.dev>';
@@ -171,7 +167,6 @@ export async function onRequestOptions(context) {
   return new Response(null, { status: 204, headers: getCorsHeaders(context.request.headers.get('Origin'), allowed) });
 }
 
-// GET /api/auth-gate -> Returns safe public Turnstile Site Key (zero hardcoded keys in HTML)
 export async function onRequestGet(context) {
   const { request, env } = context;
   const allowedOrigins = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -341,10 +336,12 @@ export async function onRequestPost(context) {
       }, 200, headers);
     }
 
-    // 3. STAFF_LOGIN (Turnstile Verified)
+    // 3. STAFF_LOGIN (PIN + Rate Limit + Optional Turnstile Token Only When Provided)
     if (action === 'STAFF_LOGIN') {
-      const okHuman = await verifyTurnstile(turnstileToken, clientIp, env.TURNSTILE_SECRET_KEY);
-      if (!okHuman) return jsonResponse({ error: 'Cloudflare Turnstile bot check failed.' }, 403, headers);
+      if (turnstileToken) {
+        const okHuman = await verifyTurnstile(turnstileToken, clientIp, env.TURNSTILE_SECRET_KEY);
+        if (!okHuman) return jsonResponse({ error: 'Cloudflare Turnstile bot check failed.' }, 403, headers);
+      }
 
       const { data: store } = await supabase.from('store_profiles').select('gstin, shop_name, store_vertical, staff_pin_hash, subscription_tier, is_active_pro, is_deleted').eq('gstin', cleanGstin).maybeSingle();
       if (!store || store.is_deleted || !(await verifySecretPbkdf2(String(staffPin || '').trim(), store.staff_pin_hash))) {
